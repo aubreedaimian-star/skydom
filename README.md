@@ -13,3 +13,13 @@ Three live feeds, joined into one stream:
 | Planes | airplanes.live |
 | Birds | BirdNET listener on MQTT |
 | Weather | Open-Meteo |
+
+## Run
+
+```
+pip install -r requirements.txt
+python stream.py
+```
+
+Set `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER` and `MQTT_PASS` for your broker.
+The joined JSON is published to `skydom/stream`.
