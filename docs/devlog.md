@@ -4,16 +4,6 @@
 Group: Namita, Tim, Aubree
 
 
-## Status in one line
-
-Three design iterations, roughly 1,500 lines of code that compiles and passes its tests, and **zero field measurements**. The premise the whole project rests on has not been checked.
-
-| | |
-| --- | --- |
-| ✅ Works | Poller (two sites, one API call), firmware (compiles on both targets), audibility maths (unit tested), device design (3 boards) |
-| ⚠️ Untested on hardware | Everything. No component has been wired up |
-| ❌ Not started | The plane survey, any sound measurement, the 3D print, the Babylon twin |
-
 ---
 
 ## What Skydom is
