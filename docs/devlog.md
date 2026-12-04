@@ -3,13 +3,6 @@
 **CASA0019 Sensor Data Visualisation · Vis @ QEOP**
 Group: Namita, Tim, Aubree
 
-| | |
-| --- | --- |
-| Log last updated | 4 December 2026 |
-| Showcase | Thursday 17 December 2026 — **13 days** |
-| Report due | Monday 11 January 2027, 5pm |
-
----
 
 ## Status in one line
 
