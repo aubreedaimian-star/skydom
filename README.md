@@ -5,8 +5,8 @@
 | | |
 | --- | --- |
 | Group | DATA WIZARDS |
-| Members | Namita Senthil Kumaran, Tim Gantumnur, Aubree Daimian — TODO full names |
-| Repository | [TODO https://github.com/USER/REPO ](https://github.com/aubreedaimian-star/skydom)|
+| Members | Namita Senthil Kumaran, Tim Gantumnur, Aubree Daimian  |
+| Repository | https://github.com/aubreedaimian-star/skydom|
 | Leaflet (GitHub Pages) | TODO https://USER.github.io/REPO |
 | Showcase | Thursday 17 December 2026 |
 
