@@ -17,6 +17,10 @@
 
 Skydom is a desk instrument shaped like a vinyl turntable. It listens to the sky over Queen Elizabeth Olympic Park and converts it into one number a person can picture without being told how:
 
+![The Skydom device: a turntable-form instrument with a servo needle, LED compass ring and tonearm](docs/img/02-concept-final.png)
+*Figure 2 — Final concept: the turntable form. The tonearm scrubs time, the ring is an aircraft compass, the needle shows audible distance.*
+
+
 > **How far away could you still hear a robin?**
 
 Birds sing to be heard. A robin's song is a message — *this patch is mine* — and the message only works if another bird can hear it. So the useful range of birdsong is not fixed. It depends on how noisy the place is. In a quiet park at dawn a robin carries thirty metres. Beside a busy road the same bird, singing just as loudly, carries two. The bird hasn't changed; the sky around it has.
@@ -128,6 +132,8 @@ Both sites are covered by **one** API call — a single centre and radius contai
                                    │
                    Babylon.js twin (same <prefix>/state)
 ```
+![Block diagram: microphone and APIs into the poller, one MQTT state topic out to the ESP32 device and the Babylon twin](docs/img/04-block-diagram.png)
+*Figure 4 — System block diagram. Device and twin subscribe to the same topic, so they cannot disagree.*
 
 One ESP32 runs the device. One laptop or Pi gathers the data. The device never calls an API itself — the physical and the digital read the same message, so they cannot disagree. That shared stream is what the mark scheme means by "seamlessly integrated", and it is scored in **both** device rows.
 
@@ -151,6 +157,13 @@ One ESP32 runs the device. One laptop or Pi gathers the data. The device never c
 ---
 
 ## 8. Physical device
+
+![Wiring diagram: ESP32 with INMP441 on I2S, WS2812B ring, MG90S servo, potentiometer and SPDT switch](docs/img/05-wiring.png)
+*Figure 5 — Wiring. LEDs and servo are powered from the 5V supply directly, not through the ESP32.*
+
+![Exploded section through the light window showing the five print layers and the 10–12 mm air gap](docs/img/06-print-stack.png)
+*Figure 6 — Print stack. The air gap is the only true dimension; the rest is exploded for clarity.*
+
 
 ### Controls and behaviour
 
@@ -192,6 +205,10 @@ TODO: print files (STL), print settings, diffuser test photographs, assembly pho
 
 TODO. The twin is image-detection AR showing a 3D site model of QEOP with aircraft flying over it in real time.
 
+![AR view: the QEOP site model with live aircraft positions above it, triggered by image detection](docs/img/07-ar-feature.jpg)
+*Figure 7 — AR twin. Image-detection trigger; aircraft altitude is compressed by TODO×.*
+
+
 Known constraints to document:
 - `AICADGIS_mesh_model.gltf` is in **EPSG:3857 Web Mercator metres**, verified to the centimetre against the Park boundary geojson. Conversion: `x = R·(lon·π/180)`, `y = R·ln(tan(π/4 + (lat·π/180)/2))`, R = 6378137.
 - **Altitude must be compressed and the factor declared.** Aircraft fly at 600–2,000 m; the tallest thing in the Park is ~40 m. At true scale the planes are off the top of the screen.
@@ -225,7 +242,11 @@ python3 skydom_poller.py --log       # writes skydom_log.csv for the survey
 
 ## 11. Evaluation: what worked, what didn't, what next
 
+
 ### Design decisions we reversed
+
+![Early dome prototype with three separate dials, 20 November](docs/img/01-initial-prototype.jpg)
+*Figure 1 — The first concept: a dome with three dials. Replaced because three readings side by side is a dashboard, not an instrument.*
 
 The most useful thing in this project is the list of things we got wrong.
 
