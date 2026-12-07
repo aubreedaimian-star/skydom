@@ -4,13 +4,12 @@
 
 | | |
 | --- | --- |
-| Group | TODO group name |
-| Members | Namita, Tim, Aubree — TODO full names |
-| Repository | TODO https://github.com/USER/REPO |
+| Group | DATA WIZARDS |
+| Members | Namita Senthil Kumaran, Tim Gantumnur, Aubree Daimian — TODO full names |
+| Repository | [TODO https://github.com/USER/REPO ](https://github.com/aubreedaimian-star/skydom)|
 | Leaflet (GitHub Pages) | TODO https://USER.github.io/REPO |
 | Showcase | Thursday 17 December 2026 |
 
-> **How to read the TODO marks.** Every `TODO` is something only the group can supply: names, links, measured results, photographs. Where this README states a result, that result exists. Where it does not yet exist, it says so. Do not delete a TODO until the real content replaces it.
 
 ---
 
