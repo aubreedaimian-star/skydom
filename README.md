@@ -130,8 +130,7 @@ Both sites are covered by **one** API call — a single centre and radius contai
                                    v                    │ <prefix>/cmd/#
                    ESP32: ring + needle + speaker  <──── switch, tonearm
                                    │
-                   Babylon.js twin (same <prefix>/state) →
-AR twin: A-Frame + MindAR (same <prefix>/state)
+                   Babylon.js twin (same <prefix>/state) → AR twin: A-Frame + MindAR (same <prefix>/state)
 ```
 ![Block diagram: microphone and APIs into the poller, one MQTT state topic out to the ESP32 device and the Babylon twin](docs/img/04-block-diagram.png)
 *Figure 4 — System block diagram. Device and twin subscribe to the same topic, so they cannot disagree.*
