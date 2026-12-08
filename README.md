@@ -203,7 +203,7 @@ TODO: print files (STL), print settings, diffuser test photographs, assembly pho
 
 ## 9. Digital twin
 
-TODO. The twin is image-detection AR showing a 3D site model of QEOP with aircraft flying over it in real time.
+**Live AR:** [aubreedaimian-star.github.io/skydom/ar](https://aubreedaimian-star.github.io/skydom/ar/) · code in [`ar/`](ar/). Point a phone at the Skydom sticker (`ar/skydom-sticker-print-90mm.png`, N badge facing north) to see the QEOP model with live aircraft over it.
 
 ![AR view: the QEOP site model with live aircraft positions above it, triggered by image detection](docs/img/07-ar-feature.jpg)
 *Figure 7 — AR twin. Image-detection trigger; aircraft altitude is compressed by TODO×.*
