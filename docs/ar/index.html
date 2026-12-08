@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skydom AR</title>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
+    #hud {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      z-index: 10; background: rgba(14,22,48,.85); color: #fff;
+      padding: 10px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+    }
+    #hud.found { background: rgba(40,140,90,.9); }
+  </style>
+</head>
+<body>
+  <div id="hud">Point your camera at the Skydom sticker</div>
+
+  <!--
+    CONFIG
+    1. MODEL: put your QEOP site model in this folder as qeop.glb
+       (Blender: File > Export > glTF 2.0, format "glTF Binary (.glb)").
+       Until that file exists, a placeholder massing model is shown.
+    2. SENSORS: set SENSOR_MODE below to "mqtt" and fill in the topic
+       when the real sensors are publishing. "fake" generates demo values.
+  -->
+  <script>
+    const SENSOR_MODE  = "fake";                       // "fake" or "mqtt"
+    const MQTT_URL     = (location.protocol === "https:" ? "wss" : "ws") + "://mqtt.cetools.org:" + (location.protocol === "https:" ? "8081" : "8080");
+    const MQTT_TOPIC   = "student/CASA0016/skydom/#";  // change to the group's topic
+    const MODEL_URL    = "qeop.glb";
+    // LIVE FLIGHTS
+    // LOOK - change colours here (any CSS colour)
+    const BASE_COLOR      = "#161214";   // the slab under the buildings
+    const BASE_OPACITY    = 0.5;         // 1 = solid, 0.5 = sticker shows through
+    const BUILDING_LOW    = "#faf6f0";   // short buildings
+    const BUILDING_HIGH   = "#e8622c";   // tallest buildings
+    const WALL_SHADE      = 0.55;        // walls darker than roofs so the 3D reads (0-1)
+    const HEIGHT_X        = 10;          // height exaggeration (real heights x this)
+    const SITE_SCALE      = 1.5;         // model size vs the printed sticker (1 = same width)
+    // LABELS - landmarks to orient by (lat, lon). Edit or add freely.
+    const LANDMARKS = [
+      { name: "London Stadium",  lat: 51.5386, lon: -0.0166, h: 14 },
+      { name: "Aquatics Centre", lat: 51.5399, lon: -0.0104, h: 27 },
+      { name: "UCL East",        lat: 51.5374, lon: -0.0118, h: 40 },
+      { name: "Westfield",       lat: 51.5432, lon: -0.0063, h: 18 },
+      { name: "VeloPark (N)",    lat: 51.5502, lon: -0.0153, h: 18 },
+      { name: "Here East (W)",   lat: 51.5466, lon: -0.0225, h: 18 }
+    ];
+    const FLIGHTS_ON   = true;
+    // Live flight feeds block direct browser calls, so requests go through a relay.
+    // Best: your own free Cloudflare Worker (see README) - paste its URL here, e.g. "https://skydom-flights.yourname.workers.dev/?url="
+    const FLIGHT_PROXY = "https://skydom-flights.namitas-ed.workers.dev/?url=";
+    const FLIGHT_RADIUS_NM = 20;        // search radius around QEOP
+    const FLIGHT_POLL_S    = 5;         // seconds between updates (APIs allow 1 request/second)
+  </script>
+
+  <a-scene
+    mindar-image="imageTargetSrc: skydom.mind; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.001; uiScanning: no; uiLoading: yes"
+    color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-light type="ambient" intensity="1.3"></a-light>
+    <a-light type="directional" position="-1 3 2" intensity="2.4"></a-light>
+
+    <!-- Everything inside this entity sits on the sticker. 1 unit = sticker width. -->
+    <a-entity id="anchor" mindar-image-target="targetIndex: 0">
+      <!-- rotate so the model stands up out of the sticker instead of lying flat in it -->
+      <a-entity id="site" rotation="90 0 0" position="0 0 0">
+
+        <!-- Real model (shown once qeop.glb loads) -->
+        <a-entity id="realModel" visible="false"></a-entity>
+
+        <!-- Placeholder massing model: removed automatically when qeop.glb loads -->
+        <a-entity id="placeholder">
+          <a-box width="1" depth="1" height="0.03" color="#3d6b4a" position="0 0.015 0"></a-box>
+          <a-cylinder radius="0.12" height="0.012" color="#4aa3df" position="-0.25 0.036 0.25" opacity="0.9"></a-cylinder>
+          <a-cylinder radius="0.18" height="0.09" color="#e9e9e9" position="0.18 0.075 -0.1" segments-radial="32"></a-cylinder>
+          <a-torus radius="0.18" radius-tubular="0.012" color="#ff6384" position="0.18 0.125 -0.1" rotation="90 0 0"></a-torus>
+          <a-cylinder radius="0.02" height="0.35" color="#c0392b" position="-0.15 0.2 -0.2"></a-cylinder>
+          <a-sphere radius="0.05" color="#c0392b" position="-0.15 0.38 -0.2"></a-sphere>
+          <a-box width="0.15" depth="0.25" height="0.07" color="#f4c542" position="-0.32 0.065 -0.05"></a-box>
+          <a-box width="0.2" depth="0.12" height="0.05" color="#b7b7b7" position="0.3 0.055 0.3"></a-box>
+        </a-entity>
+
+        <!-- Live sensor panel: stands just past the far (top) edge of the sticker, faces the camera -->
+        <a-entity id="panel" position="0 0.3 -0.8" scale="0.8 0.8 0.8" look-at="[camera]">
+          <a-plane width="0.9" height="0.42" color="#0e1630" opacity="0.88"></a-plane>
+          <a-text value="SKYDOM - live" color="#ffc43d" align="center" width="1.4" position="0 0.15 0.01"></a-text>
+          <a-text id="readout" value="waiting for data..." color="#ffffff" align="center" width="1.2" position="0 -0.04 0.01"></a-text>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    // look-at component (tiny, avoids an extra library)
+    AFRAME.registerComponent("look-at", {
+      schema: { type: "selector" },
+      tick() {
+        const cam = this.el.sceneEl.camera;
+        if (!cam) return;
+        const p = new THREE.Vector3(); cam.getWorldPosition(p);
+        this.el.object3D.lookAt(p);
+      }
+    });
+
+
+    // Colour + exaggerate the model: buildings shaded by height, walls darker than roofs
+    function styleModel(obj) {
+      const lin = c => new THREE.Color(c).convertSRGBToLinear();
+      const low = lin(BUILDING_LOW), high = lin(BUILDING_HIGH);
+      obj.traverse(m => {
+        if (!m.isMesh) return;
+        const isBase = /base/i.test(m.name) || /base/i.test(m.parent && m.parent.name || "");
+        if (isBase) {
+          m.material = new THREE.MeshStandardMaterial({ color: lin(BASE_COLOR), roughness: 1, transparent: BASE_OPACITY < 1, opacity: BASE_OPACITY });
+          m.renderOrder = 0;
+          return;
+        }
+        let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+        g.scale(1, HEIGHT_X, 1);
+        g.computeVertexNormals();
+        g.computeBoundingBox();
+        const pos = g.attributes.position, nor = g.attributes.normal, ymax = g.boundingBox.max.y || 1;
+        const cols = new Float32Array(pos.count * 3), col = new THREE.Color();
+        for (let f = 0; f < pos.count; f += 3) {
+          // building height = highest vertex of the face's column; use the face's own top
+          const top = Math.max(pos.getY(f), pos.getY(f + 1), pos.getY(f + 2));
+          const t = Math.min(1, Math.max(0, (top / ymax - 0.25) / 0.75));
+          col.copy(low).lerp(high, t);
+          if (Math.abs(nor.getY(f)) < 0.5) col.multiplyScalar(WALL_SHADE);   // wall
+          for (let k = 0; k < 3; k++) cols.set([col.r, col.g, col.b], (f + k) * 3);
+        }
+        g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+        m.geometry = g;
+        m.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+        m.renderOrder = 1;
+      });
+    }
+    const hud = document.getElementById("hud");
+    const anchor = document.getElementById("anchor");
+    anchor.addEventListener("targetFound", () => { hud.textContent = "Skydom found"; hud.classList.add("found"); });
+    anchor.addEventListener("targetLost",  () => { hud.textContent = "Point your camera at the Skydom sticker"; hud.classList.remove("found"); });
+
+    // Swap placeholder for the real QEOP model if qeop.glb exists
+    fetch(MODEL_URL, { method: "HEAD" }).then(r => {
+      if (!r.ok) return;
+      const real = document.getElementById("realModel");
+      real.setAttribute("gltf-model", "url(" + MODEL_URL + ")");
+      real.addEventListener("model-loaded", () => {
+        // auto-fit the model to the sticker width, whatever units it was exported in
+        const obj = real.getObject3D("mesh");
+        styleModel(obj);
+        // measure the model from its own geometry, independent of where the sticker is
+        const box = new THREE.Box3();
+        obj.traverse(m => {
+          if (!m.isMesh) return;
+          m.geometry.computeBoundingBox();
+          const rel = new THREE.Matrix4();
+          for (let n = m; n && n !== obj; n = n.parent) { n.updateMatrix(); rel.premultiply(n.matrix); }
+          box.union(m.geometry.boundingBox.clone().applyMatrix4(rel));
+        });
+        const size = new THREE.Vector3(); box.getSize(size);
+        const s = 1 / Math.max(size.x, size.z);
+        const c = new THREE.Vector3(); box.getCenter(c);
+        obj.position.set(-c.x, -box.min.y, -c.z);
+        real.object3D.scale.set(s * SITE_SCALE, s * SITE_SCALE, s * SITE_SCALE);
+        // keep the sensor panel just beyond the (bigger) model's far edge
+        document.getElementById("panel").setAttribute("position", `0 0.3 ${-(0.5 * SITE_SCALE + 0.35)}`);
+        real.setAttribute("visible", true);
+        document.getElementById("placeholder").remove();
+        real.emit("site-ready");
+      });
+    }).catch(() => {});
+
+    // Sensor readout
+    const readout = document.getElementById("readout");
+    const values = {};
+    function render() {
+      const lines = Object.entries(values).map(([k, v]) => `${k}: ${v}`);
+      readout.setAttribute("value", lines.length ? lines.join("\n") : "waiting for data...");
+    }
+
+    if (SENSOR_MODE === "mqtt") {
+      const client = mqtt.connect(MQTT_URL);
+      client.on("connect", () => client.subscribe(MQTT_TOPIC));
+      client.on("message", (topic, msg) => {
+        const key = topic.split("/").pop();
+        const raw = msg.toString();
+        const num = parseFloat(raw);
+        values[key] = isNaN(num) ? raw : num.toFixed(1);
+        render();
+      });
+    } else {
+      // demo values so the AR can be shown before the sensors arrive
+      setInterval(() => {
+        values["Temp (C)"]   = (8 + Math.random() * 2).toFixed(1);
+        values["Humidity %"] = (70 + Math.random() * 8).toFixed(0);
+        values["Light (lx)"] = (300 + Math.random() * 150).toFixed(0);
+        render();
+      }, 1500);
+    }
+  </script>
+
+  <script>
+  /* ---------- LIVE AIRSPACE OVER QEOP ----------
+     Model calibration (from London Stadium + Westfield): 1 model unit ~ 35 m,
+     London Stadium sits at model (E 8.0, N -25.7). Sticker top = north.        */
+  (function () {
+    if (!FLIGHTS_ON) return;
+    const STADIUM = { lat: 51.53865, lon: -0.01661 }, STADIUM_U = { e: 8.0, n: -25.7 }, M_PER_U = 35;
+    const LAT0 = STADIUM.lat, COS0 = Math.cos(LAT0 * Math.PI / 180);
+    const params = new URLSearchParams(location.search);
+    const FORCE_DEMO = params.has("demo");
+    const DEBUG = params.has("debug");
+    const v2 = j => (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null && a.alt_baro !== "ground").map(a => ({
+      id: a.hex, label: (a.flight || a.r || a.hex || "").trim(), lat: a.lat, lon: a.lon,
+      ft: typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom || 0), kt: a.gs || 0, trk: a.track ?? a.true_heading ?? 0 }));
+    const SOURCES = [
+      { name: "adsb.lol",       url: (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`, parse: v2 },
+      { name: "airplanes.live", url: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`, parse: v2 },
+      { name: "adsb.fi",        url: (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`, parse: v2 },
+      { name: "OpenSky",        url: (la, lo, r) => { const dLa = r / 60, dLo = r / 60 / Math.cos(la * Math.PI / 180);
+          return `https://opensky-network.org/api/states/all?lamin=${(+la - dLa).toFixed(3)}&lomin=${(+lo - dLo).toFixed(3)}&lamax=${(+la + dLa).toFixed(3)}&lomax=${(+lo + dLo).toFixed(3)}`; },
+        parse: j => (j.states || []).filter(x => x[5] != null && x[6] != null && !x[8]).map(x => ({
+          id: x[0], label: (x[1] || x[0]).trim(), lat: x[6], lon: x[5], ft: (x[7] || 0) / 0.3048, kt: (x[9] || 0) / 0.5144, trk: x[10] || 0 })) }
+    ];
+    const hud = document.getElementById("hud");
+    let status = "flights: connecting...";
+
+    // lat/lon -> model units (x = east, z = -north), with distance squashed beyond the site
+    function toModel(lat, lon) {
+      const eM = (lon - STADIUM.lon) * COS0 * 111320, nM = (lat - STADIUM.lat) * 110540;
+      let e = STADIUM_U.e + eM / M_PER_U, n = STADIUM_U.n + nM / M_PER_U;
+      const r = Math.hypot(e, n), R0 = 60;
+      if (r > R0) { const rr = R0 + 70 * (1 - Math.exp(-(r - R0) / 250)); e *= rr / r; n *= rr / r; }
+      return { x: e, z: -n };
+    }
+    // altitude (ft) -> model units above the base; buildings top out around 8
+    const altToY = ft => 6 + 45 * (1 - Math.exp(-(ft * 0.3048) / 2500));
+
+    function makePlane() {
+      const g = new THREE.Group();
+      const white = new THREE.MeshStandardMaterial({ color: 0xfaf6f0, roughness: 0.6 });
+      const orange = new THREE.MeshStandardMaterial({ color: 0xe8622c, roughness: 0.6 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 7, 10), white); body.rotation.x = Math.PI / 2; g.add(body);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.4, 10), white); nose.rotation.x = -Math.PI / 2; nose.position.z = -4.2; g.add(nose);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.18, 1.6), orange); wing.position.z = -0.4; g.add(wing);
+      const tailW = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.15, 0.9), orange); tailW.position.z = 3.1; g.add(tailW);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.5, 1.0), orange); fin.position.set(0, 0.75, 3.1); g.add(fin);
+      g.scale.setScalar(1.6);
+      return g;   // points to -z (north) at heading 0
+    }
+
+    AFRAME.registerComponent("airspace", {
+      init() {
+        this.planes = new Map();
+        const root = this.el.object3D;
+        // compass ring + N/E/S/W
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(72, 0.5, 6, 96), new THREE.MeshBasicMaterial({ color: 0xfaf6f0, transparent: true, opacity: 0.55 }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.6; root.add(ring);
+        [["N", 0, -80, "#e8622c"], ["E", 80, 0, "#faf6f0"], ["S", 0, 80, "#faf6f0"], ["W", -80, 0, "#faf6f0"]].forEach(([t, x, z, c]) => {
+          const el = document.createElement("a-text");
+          el.setAttribute("value", t); el.setAttribute("color", c); el.setAttribute("align", "center");
+          el.setAttribute("width", 120); el.setAttribute("position", `${x} 1 ${z}`); el.setAttribute("rotation", "-90 0 0");
+          this.el.appendChild(el);
+        });
+        // landmark pins + labels
+        LANDMARKS.forEach(l => {
+          const p = toModel(l.lat, l.lon), h = l.h || 18;
+          const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h, 6), new THREE.MeshBasicMaterial({ color: 0xfaf6f0 }));
+          pin.position.set(p.x, h / 2, p.z); root.add(pin);
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8622c }));
+          dot.position.set(p.x, 0.6, p.z); root.add(dot);
+          const tag = document.createElement("a-entity");
+          tag.setAttribute("position", `${p.x} ${h + 2.6} ${p.z}`);
+          tag.setAttribute("look-at", "[camera]");
+          tag.setAttribute("scale", `${1 / SITE_SCALE} ${1 / SITE_SCALE} ${1 / SITE_SCALE}`);
+          const w = l.name.length * 1.5 + 3;
+          tag.innerHTML = `<a-plane width="${w}" height="4.6" color="#161214" opacity="0.82"></a-plane>
+                           <a-text value="${l.name}" color="#ffffff" align="center" width="58" position="0 0 0.05"></a-text>`;
+          this.el.appendChild(tag);
+        });
+        this.poll();
+        this.timer = setInterval(() => this.poll(), FLIGHT_POLL_S * 1000);
+      },
+      async poll() {
+        if (FORCE_DEMO) return this.demo();
+        if (this.busy) return; this.busy = true;
+        try { await this.pollOnce(); } finally { this.busy = false; }
+      },
+      async pollOnce() {
+        const c = toLatLonCentre(), errs = [];
+        // stick with the source that worked last time, try the others if it fails
+        const routes = [];
+        const wraps = [];
+        if (FLIGHT_PROXY) wraps.push({ via: "proxy", w: u => FLIGHT_PROXY + encodeURIComponent(u) });
+        wraps.push({ via: "direct", w: u => u });
+        wraps.push({ via: "allorigins", w: u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) });
+        wraps.push({ via: "corsproxy", w: u => "https://corsproxy.io/?url=" + encodeURIComponent(u) });
+        SOURCES.forEach((src, si) => wraps.forEach((w, wi) => routes.push({ src, key: si + ":" + wi, url: w.w(src.url(c.lat.toFixed(4), c.lon.toFixed(4), FLIGHT_RADIUS_NM)), via: w.via })));
+        routes.sort((a, b) => (b.key === this.good) - (a.key === this.good));
+        for (const route of routes) {
+          const src = route.src;
+          try {
+            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+            const r = await fetch(route.url, { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const list = src.parse(await r.json());
+            this.ingest(list);
+            this.good = route.key; this.failures = 0;
+            status = `LIVE · ${list.length} planes` + (DEBUG ? ` · ${src.name} via ${route.via}` : "");
+            hud.dataset.flights = status;
+            return;
+          } catch (e) { errs.push(`${src.name}/${route.via}: ${e.name === "AbortError" ? "timeout" : (e.message || e)}`); }
+        }
+        this.failures = (this.failures || 0) + 1;
+        if (DEBUG) { hud.dataset.flights = errs.join(" | "); status = hud.dataset.flights; }
+        if (this.failures >= 2) { this.demo(); if (DEBUG) hud.dataset.flights = "DEMO · " + errs.join(" | "); }
+        else if (!DEBUG) status = "flights: retrying...";
+      },
+      demo() {   // two simulated approaches so the piece still works offline
+        const t = Date.now() / 1000;
+        const legs = [
+          { id: "demo1", label: "DEMO CTY12", from: [51.60, -0.12], to: [51.49, 0.08], ft: 3500, period: 160 },
+          { id: "demo2", label: "DEMO BAW7",  from: [51.53, -0.25], to: [51.56, 0.20], ft: 9000, period: 220 }
+        ];
+        this.ingest(legs.map(l => {
+          const f = (t % l.period) / l.period;
+          const lat = l.from[0] + (l.to[0] - l.from[0]) * f, lon = l.from[1] + (l.to[1] - l.from[1]) * f;
+          const dN = (l.to[0] - l.from[0]) * 110540, dE = (l.to[1] - l.from[1]) * COS0 * 111320;
+          const kt = Math.hypot(dN, dE) / l.period / 0.5144;
+          return { id: l.id, label: l.label, lat, lon, ft: l.ft, kt, trk: (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360 };
+        }));
+        status = "DEMO flights";
+      },
+      ingest(list) {
+        const now = performance.now(), seen = new Set();
+        list.forEach(a => {
+          seen.add(a.id);
+          let p = this.planes.get(a.id);
+          if (!p) {
+            const obj = makePlane(); this.el.object3D.add(obj);
+            const label = document.createElement("a-text");
+            label.setAttribute("align", "center"); label.setAttribute("color", "#ffffff"); label.setAttribute("width", 70);
+            label.setAttribute("look-at", "[camera]"); label.setAttribute("scale", `${1 / SITE_SCALE} ${1 / SITE_SCALE} ${1 / SITE_SCALE}`); this.el.appendChild(label);
+            const trailGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+            const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xfaf6f0, transparent: true, opacity: 0.5 }));
+            this.el.object3D.add(trail);
+            p = { obj, label, trail, pts: [], shown: null };
+            this.planes.set(a.id, p);
+          }
+          Object.assign(p, { fix: a, fixT: now });
+          p.label.setAttribute("value", `${a.label}\n${Math.round(a.ft / 100) * 100} ft`);
+        });
+        for (const [id, p] of this.planes) if (!seen.has(id)) {   // aircraft left the area
+          this.el.object3D.remove(p.obj); this.el.object3D.remove(p.trail); p.label.remove(); this.planes.delete(id);
+        }
+        hud.dataset.flights = status;
+      },
+      tick(t, dt) {
+        const now = performance.now();
+        for (const p of this.planes.values()) {
+          const a = p.fix, secs = Math.min((now - p.fixT) / 1000, 30);
+          // dead-reckon between updates using speed + track
+          const dist = a.kt * 0.5144 * secs, rad = a.trk * Math.PI / 180;
+          const lat = a.lat + (Math.cos(rad) * dist) / 110540, lon = a.lon + (Math.sin(rad) * dist) / (COS0 * 111320);
+          const m = toModel(lat, lon), y = altToY(a.ft);
+          const target = new THREE.Vector3(m.x, y, m.z);
+          if (!p.shown) p.shown = target.clone(); else p.shown.lerp(target, Math.min(1, dt / 400));
+          p.obj.position.copy(p.shown); p.obj.rotation.y = -rad;
+          p.label.object3D.position.set(p.shown.x, p.shown.y + 4, p.shown.z);
+          if (!p.lastPt || p.lastPt.distanceTo(p.shown) > 1.2) {
+            p.pts.push(p.shown.clone()); if (p.pts.length > 40) p.pts.shift(); p.lastPt = p.shown.clone();
+            const arr = p.trail.geometry.attributes.position.array;
+            p.pts.forEach((v, i) => arr.set([v.x, v.y, v.z], i * 3));
+            p.trail.geometry.setDrawRange(0, p.pts.length); p.trail.geometry.attributes.position.needsUpdate = true;
+          }
+        }
+        if (hud.classList.contains("found")) hud.textContent = (hud.dataset.flights || status);
+      }
+    });
+    function toLatLonCentre() { return { lat: 51.5430, lon: -0.0160 }; }   // QEOP centre for the search
+
+    const real = document.getElementById("realModel");
+    real.addEventListener("site-ready", () => {
+      const air = document.createElement("a-entity");
+      air.setAttribute("airspace", "");
+      // live in the model's own units: same offset as the model mesh
+      const o = real.getObject3D("mesh").position;
+      air.setAttribute("position", `${o.x} ${o.y} ${o.z}`);
+      real.appendChild(air);
+    });
+  })();
+  </script>
+</body>
+</html>
