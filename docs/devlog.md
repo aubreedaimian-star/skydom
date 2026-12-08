@@ -91,6 +91,22 @@ Full build doc written. Three decisions that change the order:
 2. **INMP441 adopted.** Datasheet sensitivity −26 dBFS at 94 dB SPL gives `dB SPL = dBFS + 120`, ±3 dB. Citable decibels instead of arbitrary units. MAX4466 bought as the analog fallback.
 3. **No battery.** 5V 3A mains. The device needs WiFi, so it was never portable.
 
+
+### 7 Dec — AR twin built
+Image-tracked AR in the phone browser: A-Frame + MindAR, anchored to a printed Skydom sticker. Sticker redesigned in the project palette (orange, cobalt, off-white) and compiled to `skydom.mind`. Detection tested in a headless browser against a fake camera: locks in 1–2 s, flat and at an angle.
+- Professor's `ExtrudeModelQEOP.gltf` (1,019 buildings) merged into one mesh for phones, sitting on the sticker
+- Scale found: **≈35 m per unit**, calibrated on the London Stadium and Westfield footprints
+- Laser-cut base files from the same footprints (170 × 250 mm) and from the MDC boundary
+- Live aircraft layer: heading, callsign, altitude, trail; compass ring N/E/S/W; demo fallback
+
+### 8 Dec — AR on a real phone, live data
+- First phone test (05:32): tracking works; buildings read flat, flights demo-only (Figure 9)
+- **Every flight API blocks browser requests** (CORS; airplanes.live 403; OpenSky allows only its own site). Fix: a Cloudflare Worker relay forwarding only flight-data hosts. Result: `LIVE · 15 planes · adsb.lol via proxy`
+- Heights ×10 with shaded walls (median building ~6 m was invisible); 180 buildings with under one storey of height data raised to 3 m
+- Landmark labels: London Stadium, Aquatics Centre, UCL East, Westfield, VeloPark (N), Here East (W). UCL East marks the site only; the model predates Marshgate
+- Model 1.5× the sticker; black base at 50%; N badge on the sticker for alignment
+- Published at `ar/` in the group repo
+
 ---
 
 ## Decisions reversed
@@ -104,6 +120,9 @@ Worth keeping — the report asks what didn't work.
 | Aircraft mask birdsong at QEOP | QEOP is a refuge; Royal Docks isn't | 3 Dec | Stratford is off the departure lines |
 | MAX9814 microphone | INMP441 | 4 Dec | AGC destroys level measurement |
 | Historical layers (dinosaurs, colonial-era) | Dropped | — | No dinosaur-bearing strata here. QEOP sits on London Clay under Devensian gravels; chalk beneath |
+| Babylon.js twin on a screen | Phone AR anchored to a sticker | 7 Dec | The device has a physical object to anchor to; no app install |
+| Flight data fetched straight from the browser | Through our own Cloudflare Worker relay | 8 Dec | All four flight APIs block web pages (README Figure 10) |
+| Flat solid-colour city model | Shaded walls, ×10 heights, 50% black base | 8 Dec | Median building is ~6 m; at sticker scale the 3D was invisible (README Figure 9) |
 
 ---
 
@@ -117,8 +136,9 @@ The honest section. Each of these is a real risk to the mark.
 4. **Nothing has been printed.** All printers were busy at the last attempt.
 5. **No component has been wired.** The code compiles; none of it has met hardware.
 6. **Unconfirmed admin:** broker credentials (username / password / topic prefix), which board the course issued, whether the GitHub repo exists, whether the Group Work Form is in.
-7. **`ExtrudeModelQEOP.gltf` scale unknown** — metres per unit still to be found by aligning it to the AICADGIS boundary.
+7. ~~ExtrudeModelQEOP.gltf scale unknown~~ **Solved 7 Dec:** ≈35 m per unit.es per unit still to be found by aligning it to the AICADGIS boundary.
 8. **Showcase-day data path undecided.** UCL WiFi in a room of a hundred people is a real failure mode. A replay mode reading the logged CSV is the insurance, and it isn't built.
+9. **The AR's sensor panel shows demo values.** It needs the device's \<prefix>/state` topic and broker login to show real readings.`
 
 ---
 
@@ -135,6 +155,10 @@ The honest section. Each of these is a real risk to the mark.
 | `skydom-repo/pi/test_skydom.py` | 150 | Passing: geometry, audibility table, two-site parse with overlap detection, empty sky |
 | `skydom-repo/README.md` | 158 | 27 TODOs outstanding |
 | `sky3/project/*.dc.html` | 349 | Device design, 3 boards |
+| `ar/index.html` | ~420 | **Current.** AR twin, live flights, labels. Tested on iPhone Safari and Mac Chrome |
+| `ar/proxy-worker.js` | 20 | **Live** at Cloudflare Workers; forwards flight-data hosts only |
+| `ar/qeop.glb` | 1 MB | Professor's model, merged, min height 3 m |
+| `ar/skydom.mind` | — | Compiled image target; recompile if the sticker artwork changes |
 
 ---
 
@@ -154,6 +178,6 @@ The honest section. Each of these is a real risk to the mark.
 - [ ] Individual contributions — who did what (required by the brief)
 - [ ] Source URLs for the CAA 2025 movement figures and the LCY curfew planning condition
 - [ ] Citation for the 75 dB robin source level — state it as an assumption
-- [ ] Declare the altitude compression factor used in the twin
+- [x] Declare the altitude compression factor used in the twin (README §9)
 - [ ] Credit every borrowed birdsong recording (xeno-canto is CC-licensed with attribution)
 - [ ] State whether dB readings are absolute (INMP441 datasheet, ±3 dB) or relative

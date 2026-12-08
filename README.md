@@ -130,7 +130,8 @@ Both sites are covered by **one** API call — a single centre and radius contai
                                    v                    │ <prefix>/cmd/#
                    ESP32: ring + needle + speaker  <──── switch, tonearm
                                    │
-                   Babylon.js twin (same <prefix>/state)
+                   Babylon.js twin (same <prefix>/state) →
+AR twin: A-Frame + MindAR (same <prefix>/state)
 ```
 ![Block diagram: microphone and APIs into the poller, one MQTT state topic out to the ESP32 device and the Babylon twin](docs/img/04-block-diagram.png)
 *Figure 4 — System block diagram. Device and twin subscribe to the same topic, so they cannot disagree.*
@@ -149,7 +150,8 @@ One ESP32 runs the device. One laptop or Pi gathers the data. The device never c
 | Device | ESP32 (Arduino framework), PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo | WiFi built in; I2S for the microphone; enough ADC1 pins |
 | Output | WS2812B ring, MG90S servo, DFPlayer Mini + speaker | |
 | Fabrication | TODO printer, filament, slicer, settings; frosted acrylic cut at Pool Street | |
-| Twin | Babylon.js, AR on phone, image-detection based | TODO confirm |
+| Twin | Babylon.js, AR on phone, image-detection based | TODO confirm | →
+| Twin | A-Frame 1.5 + MindAR 1.2.5 image tracking, in the phone browser; live ADS-B from adsb.lol through a Cloudflare Worker relay | Runs from a link, no app install; the sticker is the anchor |
 | Design | Claude Design canvas, 3 boards | TODO CAD tool for the print |
 
 **Why ESP32 and not ESP8266:** the 8266 has one analog pin and no usable I2S here. Note also that ESP32 **ADC2 stops working when WiFi is on**, so the tonearm potentiometer is on GPIO 34 (ADC1, input-only).
@@ -205,15 +207,20 @@ TODO: print files (STL), print settings, diffuser test photographs, assembly pho
 
 **Live AR:** [aubreedaimian-star.github.io/skydom/ar](https://aubreedaimian-star.github.io/skydom/ar/) · code in [`ar/`](ar/). Point a phone at the Skydom sticker (`ar/skydom-sticker-print-90mm.png`, N badge facing north) to see the QEOP model with live aircraft over it.
 
-![AR view: the QEOP site model with live aircraft positions above it, triggered by image detection](docs/img/07-ar-feature.jpg)
-*Figure 7 — AR twin. Image-detection trigger; aircraft altitude is compressed by TODO×.*
+![AR view: the QEOP building model on the Skydom sticker, live aircraft with trails, landmark labels](docs/img/07-ar-feature.png)
+*Figure 7 — AR twin, live (15 aircraft). Buildings ×10 height. Aircraft height and distance compressed as stated below.*
+
+![The Skydom sticker used as the image target, N badge top right](docs/img/08-ar-sticker.png)
+*Figure 8 — Image target. Printed matte, 90 mm, placed with the N badge pointing north so aircraft directions match the real sky.*
 
 
 Known constraints to document:
 - `AICADGIS_mesh_model.gltf` is in **EPSG:3857 Web Mercator metres**, verified to the centimetre against the Park boundary geojson. Conversion: `x = R·(lon·π/180)`, `y = R·ln(tan(π/4 + (lat·π/180)/2))`, R = 6378137.
 - **Altitude must be compressed and the factor declared.** Aircraft fly at 600–2,000 m; the tallest thing in the Park is ~40 m. At true scale the planes are off the top of the screen.
 - Drive the **visual by elevation angle, intensity by slant range**. At 900 m altitude, moving 500 m horizontally changes slant range only 900→1030 m (~3 dB) but elevation angle 90°→61°.
-- `ExtrudeModelQEOP.gltf` scale (metres per unit) still TODO — find it by aligning to the AICADGIS boundary in Blender.
+- `ExtrudeModelQEOP.gltf`: **≈35 m per model unit**, calibrated on two footprints (London Stadium and Westfield; 33 m N–S, 37 m E–W). Landmark labels land on their buildings within 7 m.
+- **Declared compression.** Building heights ×10. Aircraft height: `y = 6 + 45·(1 − e^(−h/2500 m))` model units. Horizontal distance is true inside 2.1 km, then `r' = 60 + 70·(1 − e^(−(r−60)/250))` units, so aircraft up to 37 km (20 nm) stay on screen.
+- **Browser data path.** Flight APIs block requests from web pages (CORS; airplanes.live returns 403). The AR reads adsb.lol through a Cloudflare Worker relay (`ar/proxy-worker.js`) that only forwards flight-data hosts. Figure 10.
 
 ---
 
@@ -259,6 +266,16 @@ The most useful thing in this project is the list of things we got wrong.
 | MAX9814 microphone | INMP441 | The MAX9814's automatic gain control turns gain down as sound rises — a shout and a clap read nearly the same. It would have flattened the exact difference the device exists to show |
 | "Aircraft mask birdsong at QEOP" | "QEOP is a refuge; the Royal Docks isn't" | Stratford is off the departure lines |
 | Historical layers (dinosaur era, colonial-era buildings) | Dropped | QEOP sits on London Clay under Devensian gravels, chalk beneath. No dinosaur-bearing strata |
+| Babylon.js twin on a screen | Phone AR anchored to a sticker | The device has a physical object to anchor to; no app install |
+| Flight data fetched straight from the browser | Through our own Cloudflare Worker relay | All four flight APIs block web pages (Figure 10) |
+| Flat solid-colour city model | Shaded walls, ×10 heights, 50% black base | Median building is ~6 m; at sticker scale the 3D was invisible (Figure 9) |
+
+![First AR test: blue base, flat buildings, demo flights](docs/img/09-ar-first-test.png)
+*Figure 9 — First phone test, 8 Dec, 05:32. Buildings read as flat; flights were demo only.*
+
+![Browser console: every flight API blocked by CORS](docs/img/10-ar-cors-blocked.jpg)
+*Figure 10 — Why the relay exists: adsb.lol, airplanes.live, adsb.fi and OpenSky all refuse browser requests.*
+
 
 ### The weakness a marker will find first
 
@@ -305,7 +322,8 @@ TODO — one short paragraph per member, specific and honest. The individual ref
 - airplanes.live — https://airplanes.live (non-commercial, ~1 req/s)
 - UCL Connected Environments weather station, `mqtt.cetools.org`
 - InvenSense/TDK INMP441 datasheet DS-INMP441-00 — the −26 dBFS @ 94 dB SPL figure. **Cite the datasheet, not a blog.**
-- Libraries: PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo, paho-mqtt, requests, Babylon.js. TODO add versions and licences.
+- Libraries: PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo, paho-mqtt, requests, A-Frame, MindAR, mqtt.js
+- adsb.lol — https://adsb.lol, data under the Open Database License (ODbL) 1.0; used live by the AR
 
 **Aircraft noise and birdsong** (notes in `docs/birdsong-planes-and-sky.md`)
 - Slabbekoorn, H. & Peet, M. (2003). Birds sing at a higher pitch in urban noise. *Nature*.
