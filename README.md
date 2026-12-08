@@ -17,9 +17,15 @@
 
 Skydom is a desk instrument shaped like a vinyl turntable. It listens to the sky over Queen Elizabeth Olympic Park and converts it into one number a person can picture without being told how:
 
-![The Skydom device: a turntable-form instrument with a servo needle, LED compass ring and tonearm](docs/img/02-concept-final.png)
-*Figure 2 — Final concept: the turntable form. The tonearm scrubs time, the ring is an aircraft compass, the needle shows audible distance.*
 
+![Hand-drawn final concept: turntable with plane compass band, light-intensity ring, grooves and tonearm, QEOP / Royal Docks switch](docs/img/02-concept-final.png)
+*Figure 2 — Final concept, drawn by Namita, 3 Dec. The switch picks the site, the ring is an aircraft compass (N, S, E, W), the frosted ring glows with closeness, the grooves are the turntable.*
+
+![Hand sketches from 3 Dec: compass ring, light on when a plane moves, the QEOP site with sensor spots, and the switch logic](docs/img/03-sketches-3dec.png)
+*Figure 3 — Working sketches, 3 Dec. Light on while a plane moves, off when it resets; Royal Docks busy, so birdsong is affected; QEOP quiet, so birds survive.*
+
+![Sketch of the switch logic and the turntable layout beside a QEOP panel](docs/img/03b-sketch-layout-3dec.png)
+*Figure 3b — Switch logic and early turntable layout, 3 Dec.*
 
 > **How far away could you still hear a robin?**
 
@@ -151,7 +157,8 @@ One ESP32 runs the device. One laptop or Pi gathers the data. The device never c
 | Fabrication | TODO printer, filament, slicer, settings; frosted acrylic cut at Pool Street | |
 | Twin | Babylon.js, AR on phone, image-detection based | TODO confirm | →
 | Twin | A-Frame 1.5 + MindAR 1.2.5 image tracking, in the phone browser; live ADS-B from adsb.lol through a Cloudflare Worker relay | Runs from a link, no app install; the sticker is the anchor |
-| Design | Claude Design canvas, 3 boards | TODO CAD tool for the print |
+| Design | Claude Design canvas, 3 boards | TODO CAD tool for the print | →
+| Design | Hand sketches and Procreate drawings (Figures 2–3); digital boards for the print stack (Figure 6) | TODO CAD tool for the print |
 
 **Why ESP32 and not ESP8266:** the 8266 has one analog pin and no usable I2S here. Note also that ESP32 **ADC2 stops working when WiFi is on**, so the tonearm potentiometer is on GPIO 34 (ADC1, input-only).
 

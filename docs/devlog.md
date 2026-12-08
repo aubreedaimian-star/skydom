@@ -75,6 +75,8 @@ Also on 3 Dec:
 - QEOP outline reconstructed from 377 geojson points → `qeop-outline.svg`. Extent 1,341 m E–W × 2,317 m N–S; the file states 1,214,014 m². Recovered ring covers ~87%, with the missing 1.7 km drawn as a dashed chord
 - `AICADGIS_mesh_model.gltf` confirmed as **EPSG:3857 Web Mercator metres**, verified to the centimetre against the geojson — a real-world anchor for the twin
 - Device redesigned as a turntable: `sky3/project/` — Main (78), States (195), Build (76)
+- **Final concept drawn by hand** (Namita): compass band with the plane icon, light-intensity ring, grooves, tonearm and the QEOP / Royal Docks switch (README Figures 2–3). The digital concept board was not used.
+
 
 **And the finding that reversed the project.** London City Airport: 50,992 flights in 2025, ~140/day, 24-hour weekend curfew (1pm Saturday → 12:30pm Sunday) since the 1986 planning permission. But flightpathnoise.com lists **Stratford among the quietest areas, off the tightest departure lines.**
 
