@@ -1,0 +1,112 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skydom</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto auto;
+            gap: 1px;
+            padding: 1px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 70vw;
+            margin: 0 auto;
+        }
+        .title, .footer {
+            grid-column: 1 / -1;
+            background-color: #89CFF0; /* Baby Blue */
+            color: #fff;
+          padding-left:10px;
+        }
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background-color: #B2D8D8; /* Light Cyan */
+            color: #000;
+        }
+        .text-description {
+            word-wrap: break-word;
+          padding:10px;
+        }
+        .media {
+            display: grid;
+            grid-template-rows: 1fr 1fr;
+            padding: 4px;
+            gap: 5px;
+          align-items: center;
+        }
+        .footer {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            background-color: #88D8B0; /* Mint Green */
+            color: #000;
+        }
+.footer > div {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        img, video {
+            max-width: 100%;
+            height: auto;
+        }
+        a {
+          weight:bold;
+            color: #ffffff;
+        }
+.title_content {
+    font-size: 1.2em; 
+    font-weight: bold;
+    margin-bottom: 15px; 
+    display: block;
+}
+    </style>
+</head>
+<body>
+    <div class="grid-container">
+        <div class="title">
+            <h1>Skydom</h1>
+        </div>
+        <div class="content">
+            <div class="text-description">
+
+    <p><span class="title_content">DATASET <br/></span> Skydom uses live data. It tracks planes flying over East London (airplanes.live) and reads the weather from a UCL weather station inside the Olympic Park. A microphone on the device measures how loud the room is. The bird sounds are real recordings from xeno-canto, and the plane sound is from freesound.</p>
+
+    <p><span class="title_content">DATA DEVICE (Physical)<br/></span> Skydom looks like a record player. A ring of lights works like a compass: a small plane points to the nearest aircraft, and the lights get brighter as it gets closer. Move the arm to see different times of day. Flip the switch to compare the Olympic Park with the Royal Docks, which sits under the London City Airport flight path. Put in a bird token to hear a kingfisher, tufted duck or magpie.</p>
+
+    <p><span class="title_content">DATA DEVICE (Digital)<br/></span> The digital twin works on your phone. Scan the Skydom sticker and a 3D model of the Olympic Park appears, with the live planes flying above it. Plane heights are shrunk so they fit on the screen.</p>
+              <p><span class="title_content">HOW TO<br/></span> 1. Pick a place with the switch. 2. Watch the plane and lights to find the nearest aircraft. 3. Move the arm to change the time of day. 4. Put in a bird token to hear its call, then make some noise and see how easily the bird is drowned out. 5. Scan the sticker with your phone to see the planes in 3D.</p>
+            </div>
+            <div class="media">
+                <img src="img/skydom.jpg" alt="Skydom data device">
+                <video src="img/skydom-twin.mp4" controls></video>
+            </div>
+        </div>
+        <div class="footer">
+            <div class="footer-title">
+                <h2>CE 2026 - 2027</h2>
+            </div>
+            <div class="group-name">
+                <p>Group Data Wizards</p>
+            </div>
+            <div class="github-link">
+                <a target=_blank href="https://github.com/aubreedaimian-star/skydom">GitHub Link</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
