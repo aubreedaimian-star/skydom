@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="900" viewBox="0 0 1580 900" font-family="Helvetica,Arial,sans-serif">
+<rect width="1580" height="900" fill="#fff"/>
+<style>.pl{fill:none;stroke:#bbb;stroke-width:1;stroke-dasharray:6 5}.bx{fill:#fafafa;stroke:#111;stroke-width:2}.clr{fill:#fff6e8;stroke:#ba7517;stroke-width:1.6;stroke-dasharray:7 5}.fix{fill:#e9eefb;stroke:#2b5ed6;stroke-width:1.5}.free{fill:#eafaf1;stroke:#1d9e75;stroke-width:1.5}.t{font-size:12.5px;fill:#111}.tb{font-size:13px;fill:#111;font-weight:bold}.ts{font-size:10.5px;fill:#555}.h{font-size:19px;fill:#111;letter-spacing:1.5px}.warn{font-size:11.5px;fill:#854f0b}</style>
+<text class="h" x="60" y="48">SKYDOM — INTERNAL LAYOUT · Sheet 2</text>
+<text class="ts" x="60" y="68">base box floor from above · plate outline dashed · CASA0019 Data Wizards · 16 Dec 2026</text>
+<rect class="pl" x="110.0" y="150.0" width="624.0" height="520.0" rx="31.200000000000003"/>
+<rect class="bx" x="128.2" y="168.2" width="587.6" height="483.6" rx="8"/>
+<circle class="clr" cx="370.0" cy="410.0" r="195.0"/>
+<text class="warn" x="370.0" y="260.0" text-anchor="middle" font-weight="bold">HEIGHT LIMIT 30 mm</text>
+<text class="warn" x="370.0" y="276.0" text-anchor="middle">the arm sweeps R75 above this circle</text>
+<text class="warn" x="370.0" y="292.0" text-anchor="middle">flat boards on the floor still fit underneath</text>
+<circle cx="370.0" cy="410.0" r="162.5" fill="none" stroke="#bbb" stroke-width="1" stroke-dasharray="4 4"/>
+<rect class="fix" x="338.8" y="378.8" width="62.400000000000006" height="62.400000000000006" rx="4"/>
+<text class="tb" x="370.0" y="406.0" text-anchor="middle">servo</text>
+<text class="ts" x="370.0" y="421.0" text-anchor="middle">TALL</text>
+<rect class="fix" x="593.6" y="462.0" width="57.2" height="135.20000000000002" rx="4"/>
+<text class="tb" x="622.2" y="533.6" text-anchor="middle">bird sw</text>
+<rect class="fix" x="515.6" y="202.0" width="52.0" height="52.0" rx="4"/>
+<text class="tb" x="541.6" y="232.0" text-anchor="middle">pot</text>
+<rect class="fix" x="154.2" y="181.2" width="46.800000000000004" height="46.800000000000004" rx="4"/>
+<text class="tb" x="177.60000000000002" y="208.6" text-anchor="middle">toggle</text>
+<rect class="free" x="141.2" y="534.8" width="119.60000000000001" height="104.0" rx="4"/>
+<text class="tb" x="201.0" y="582.8" text-anchor="middle">POWER IN</text>
+<text class="ts" x="201.0" y="597.8" text-anchor="middle">jack · WAGO 5V + GND</text>
+<text class="ts" x="201.0" y="610.8" text-anchor="middle">cap + diode</text>
+<rect class="free" x="567.6" y="295.6" width="130.0" height="119.60000000000001" rx="4"/>
+<text class="tb" x="632.6" y="351.4" text-anchor="middle">ESP32</text>
+<text class="ts" x="632.6" y="366.4" text-anchor="middle">USB to the</text>
+<text class="ts" x="632.6" y="379.4" text-anchor="middle">cable hole</text>
+<rect class="free" x="567.6" y="181.2" width="130.0" height="98.8" rx="4"/>
+<text class="tb" x="632.6" y="226.60000000000002" text-anchor="middle">speaker</text>
+<text class="ts" x="632.6" y="241.60000000000002" text-anchor="middle">over the grille</text>
+<rect class="free" x="276.4" y="576.4000000000001" width="171.6" height="62.400000000000006" rx="4"/>
+<text class="tb" x="362.20000000000005" y="603.6" text-anchor="middle">DFPlayer + amp</text>
+<text class="ts" x="362.20000000000005" y="618.6" text-anchor="middle">lies flat, 6 mm tall</text>
+<text class="tb" x="1010" y="140">Do not reprint the box</text>
+<text class="t" x="1010" y="166">Floor to the underside of the arm is 30 mm. Every board you</text>
+<text class="t" x="1010" y="186">have is under 10 mm lying flat, so the whole floor is usable —</text>
+<text class="t" x="1010" y="206">including the middle. The circle only limits HEIGHT.</text>
+<text class="t" x="1010" y="226"></text>
+<text class="t" x="1010" y="246">The breadboard is what is eating the box. It takes about a third</text>
+<text class="t" x="1010" y="266">of the floor and carries a handful of joins. Move those to the</text>
+<text class="t" x="1010" y="286">WAGOs you already have and the space appears, free, now.</text>
+<text class="t" x="1010" y="306"></text>
+<text class="t" x="1010" y="326">A box this size is 4–8 h on the printer. It is the day before.</text>
+<text class="tb" x="1010" y="380">Only two things are actually tall</text>
+<text class="t" x="1010" y="406">·  the servo, at the centre — it has to be there</text>
+<text class="t" x="1010" y="426">·  the 1000 µF capacitor standing up — lay it on its side</text>
+<text class="tb" x="1010" y="480">Rebuild order</text>
+<text class="t" x="1010" y="506">1  Pull the breadboard out entirely.</text>
+<text class="t" x="1010" y="526">2  5 V and GND each onto their own WAGO, front-left corner.</text>
+<text class="t" x="1010" y="546">    One common ground: supply and ESP32 tied together.</text>
+<text class="t" x="1010" y="566">3  1000 µF and the 1N4001 on the LED feed, at that corner.</text>
+<text class="t" x="1010" y="586">4  Boards flat on the floor, double-sided tape. Nothing stacked.</text>
+<text class="t" x="1010" y="606">5  Dress wires around the wall. Nothing loose over the centre —</text>
+<text class="t" x="1010" y="626">    a stray loop is what the arm will actually catch on.</text>
+<text class="t" x="1010" y="646">6  Strain-relieve the power cable at the back wall.</text>
+<text class="t" x="1010" y="666">7  Turn the arm by hand through a full circle before closing.</text>
+<rect x="1010" y="690" width="490" height="24" fill="#e9eefb" stroke="#2b5ed6" stroke-width="1.2" rx="4"/>
+<text class="ts" x="1020" y="706">blue — fixed by the top plate, cannot move</text>
+<rect x="1010" y="722" width="490" height="24" fill="#eafaf1" stroke="#1d9e75" stroke-width="1.2" rx="4"/>
+<text class="ts" x="1020" y="738">green — free to place, this is the proposal</text>
+<rect x="1010" y="754" width="490" height="24" fill="#fff6e8" stroke="#ba7517" stroke-width="1.2" rx="4"/>
+<text class="ts" x="1020" y="770">amber — height limited, not forbidden</text>
+<line x1="60" y1="840" x2="1520" y2="840" stroke="#111" stroke-width="2"/>
+<text class="ts" x="60" y="864">Figure 06 — internal layout. Sheet 2 of the general arrangement.</text>
+<text class="ts" x="1520" y="864" text-anchor="end">16 Dec 2026</text>
+</svg>

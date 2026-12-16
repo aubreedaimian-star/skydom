@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="900" viewBox="0 0 1580 900" font-family="Helvetica,Arial,sans-serif">
+<rect width="1580" height="900" fill="#fff"/>
+<style>.src{fill:#eef2fb;stroke:#2b5ed6;stroke-width:1.4}.proc{fill:#f7f8fa;stroke:#111;stroke-width:1.6}.out{fill:#fff3e8;stroke:#e8622c;stroke-width:1.4}.tw{fill:#eefaf3;stroke:#1d9e75;stroke-width:1.4}.a{fill:none;stroke:#111;stroke-width:1.5}.ad{fill:none;stroke:#888;stroke-width:1.3;stroke-dasharray:6 4}.t{font-size:13.5px;fill:#111}.tb{font-size:14px;fill:#111;font-weight:bold}.ts{font-size:11px;fill:#555}.h{font-size:19px;fill:#111;letter-spacing:1.5px}.lab{font-size:11px;fill:#444}</style>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9z" fill="#111"/></marker><marker id="md" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9z" fill="#888"/></marker></defs>
+<text class="h" x="60" y="52">SKYDOM — SYSTEM BLOCK DIAGRAM</text>
+<text class="ts" x="60" y="72">CASA0019 · Data Wizards · physical device and its augmented twin, and where the data comes from</text>
+<text class="ts" x="90" y="118" font-weight="bold">DATA IN</text>
+<text class="ts" x="500" y="118" font-weight="bold">RELAY</text>
+<text class="ts" x="760" y="118" font-weight="bold">PHYSICAL DEVICE</text>
+<text class="ts" x="1210" y="118" font-weight="bold">AUGMENTED TWIN</text>
+<rect class="src" x="70" y="140" width="300" height="78" rx="7"/>
+<text class="tb" x="220.0" y="164" text-anchor="middle">adsb.lol</text>
+<text class="ts" x="220.0" y="182" text-anchor="middle">live ADS-B aircraft</text>
+<text class="ts" x="220.0" y="198" text-anchor="middle">array key: ac</text>
+<rect class="src" x="70" y="236" width="300" height="78" rx="7"/>
+<text class="tb" x="220.0" y="260" text-anchor="middle">adsb.fi</text>
+<text class="ts" x="220.0" y="278" text-anchor="middle">live ADS-B aircraft</text>
+<text class="ts" x="220.0" y="294" text-anchor="middle">array key: aircraft</text>
+<rect class="src" x="70" y="332" width="300" height="78" rx="7"/>
+<text class="tb" x="220.0" y="356" text-anchor="middle">airplanes.live</text>
+<text class="ts" x="220.0" y="374" text-anchor="middle">live ADS-B aircraft</text>
+<text class="ts" x="220.0" y="390" text-anchor="middle">fallback source</text>
+<rect class="src" x="70" y="452" width="300" height="74" rx="7"/>
+<text class="tb" x="220.0" y="476" text-anchor="middle">INMP441 mic</text>
+<text class="ts" x="220.0" y="494" text-anchor="middle">ambient dB SPL at the device</text>
+<text class="ts" x="220.0" y="510" text-anchor="middle">dBFS + 120</text>
+<rect class="src" x="70" y="566" width="300" height="74" rx="7"/>
+<text class="tb" x="220.0" y="590" text-anchor="middle">eBird API</text>
+<text class="ts" x="220.0" y="608" text-anchor="middle">species logged near each site</text>
+<text class="ts" x="220.0" y="624" text-anchor="middle">proposed for the twin</text>
+<rect class="proc" x="440" y="200" width="210" height="150" rx="7"/>
+<text class="tb" x="545.0" y="224" text-anchor="middle">Cloudflare</text>
+<text class="ts" x="545.0" y="242" text-anchor="middle">Worker</text>
+<text class="ts" x="545.0" y="258" text-anchor="middle">CORS + CE-Hub relay</text>
+<line class="a" x1="370" y1="179" x2="438" y2="275" marker-end="url(#m)"/>
+<line class="a" x1="370" y1="275" x2="438" y2="275" marker-end="url(#m)"/>
+<line class="a" x1="370" y1="371" x2="438" y2="275" marker-end="url(#m)"/>
+<line class="a" x1="650" y1="275" x2="758" y2="275" marker-end="url(#m)"/>
+<text class="lab" x="704.0" y="268.0" text-anchor="middle">HTTPS JSON</text>
+<rect class="proc" x="760" y="170" width="330" height="210" rx="7"/>
+<text class="tb" x="925.0" y="194" text-anchor="middle">ESP32 firmware v13.0</text>
+<text class="ts" x="925.0" y="212" text-anchor="middle">bearing · slant range · dB model</text>
+<text class="ts" x="925.0" y="228" text-anchor="middle">clarity = birds vs the loudest plane</text>
+<line class="a" x1="370" y1="489" x2="800" y2="382" marker-end="url(#m)"/>
+<rect class="out" x="1180" y="150" width="330" height="70" rx="7"/>
+<text class="tb" x="1345.0" y="174" text-anchor="middle">Sky ring — 65 px</text>
+<text class="ts" x="1345.0" y="192" text-anchor="middle">one dot per aircraft, at its bearing</text>
+<rect class="out" x="1180" y="236" width="330" height="70" rx="7"/>
+<text class="tb" x="1345.0" y="260" text-anchor="middle">Bird ring — 50 px</text>
+<text class="ts" x="1345.0" y="278" text-anchor="middle">brightness = how audible the birds are</text>
+<rect class="out" x="1180" y="322" width="330" height="70" rx="7"/>
+<text class="tb" x="1345.0" y="346" text-anchor="middle">Servo + magnetic plane</text>
+<text class="ts" x="1345.0" y="364" text-anchor="middle">points at the nearest aircraft</text>
+<rect class="out" x="1180" y="408" width="330" height="70" rx="7"/>
+<text class="tb" x="1345.0" y="432" text-anchor="middle">DFPlayer + speaker</text>
+<text class="ts" x="1345.0" y="450" text-anchor="middle">birdsong, ducked by the engine</text>
+<line class="a" x1="1090" y1="275" x2="1178" y2="185" marker-end="url(#m)"/>
+<line class="a" x1="1090" y1="275" x2="1178" y2="271" marker-end="url(#m)"/>
+<line class="a" x1="1090" y1="275" x2="1178" y2="357" marker-end="url(#m)"/>
+<line class="a" x1="1090" y1="275" x2="1178" y2="443" marker-end="url(#m)"/>
+<rect class="proc" x="760" y="560" width="330" height="110" rx="7"/>
+<text class="tb" x="925.0" y="584" text-anchor="middle">MQTT broker</text>
+<text class="ts" x="925.0" y="602" text-anchor="middle">mqtt.cetools.org:1883</text>
+<text class="ts" x="925.0" y="618" text-anchor="middle">skydom/state — retained</text>
+<line class="a" x1="925" y1="380" x2="925" y2="558" marker-end="url(#m)"/>
+<text class="lab" x="925.0" y="462.0" text-anchor="middle">device state</text>
+<rect class="tw" x="1180" y="560" width="330" height="110" rx="7"/>
+<text class="tb" x="1345.0" y="584" text-anchor="middle">AR twin — phone</text>
+<text class="ts" x="1345.0" y="602" text-anchor="middle">A-Frame + MindAR image tracking</text>
+<text class="ts" x="1345.0" y="618" text-anchor="middle">sleeve = sky · 2 discs = the two sites</text>
+<line class="a" x1="1090" y1="615" x2="1178" y2="615" marker-end="url(#m)"/>
+<text class="lab" x="1134.0" y="608.0" text-anchor="middle">subscribe</text>
+<rect class="tw" x="440" y="560" width="210" height="110" rx="7"/>
+<text class="tb" x="545.0" y="584" text-anchor="middle">GitHub Pages</text>
+<text class="ts" x="545.0" y="602" text-anchor="middle">serves the twin over HTTPS</text>
+<text class="ts" x="545.0" y="618" text-anchor="middle">camera needs HTTPS</text>
+<path class="ad" d="M545 670 L545 706 L1345 706 L1345 672" marker-end="url(#md)"/>
+<text class="lab" x="945" y="724" text-anchor="middle">GitHub Pages serves the AR twin over HTTPS — the camera will not open without it</text>
+<rect x="60" y="712" width="1460" height="96" rx="8" fill="#fbfbfc" stroke="#999" stroke-width="1.2"/>
+<text class="tb" x="80" y="740">The thing the device is for</text>
+<text class="t" x="80" y="764">A bird sings to be heard. Aircraft noise shortens how far its song carries — so the sky above a place decides how much of it the birds get to use.</text>
+<text class="t" x="80" y="786">Skydom measures the sky over two east-London sites and makes that loss audible; the twin turns it into a number you can compare between them.</text>
+<line x1="60" y1="840" x2="1520" y2="840" stroke="#111" stroke-width="2"/>
+<text class="ts" x="60" y="864">Figure 04 — system block diagram.</text>
+<text class="ts" x="1520" y="864" text-anchor="end">16 Dec 2026</text>
+</svg>

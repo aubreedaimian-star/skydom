@@ -17,7 +17,7 @@
   </style>
 </head>
 <body>
-  <div id="hud">Point your camera at the Skydom sticker</div>
+  <div id="hud">Point your camera at the Skydom sleeve or a bird disc</div>
 
   <!--
     CONFIG
@@ -52,6 +52,29 @@
     const FLIGHT_PROXY = "https://skydom-flights.namitas-ed.workers.dev/?url=";
     const FLIGHT_RADIUS_NM = 20;        // search radius around QEOP
     const FLIGHT_POLL_S    = 5;         // seconds between updates (APIs allow 1 request/second)
+
+    /* ---------- SITES, BIRDS, GPS ----------
+       Target 0 = the SKYDOM sleeve. Target 1 = the WHITE disc (Olympic Park).
+       Target 2 = the BLACK disc (Royal Docks). Order is fixed by skydom.mind. */
+    const SITES = {
+      qeop:  { name: "Queen Elizabeth Olympic Park", short: "OLYMPIC PARK", lat: 51.5385, lon: -0.0165, accent: "#6FC2A3", target: 1 },
+      docks: { name: "Royal Docks",                  short: "ROYAL DOCKS",  lat: 51.5048, lon:  0.0495, accent: "#E8863F", target: 2 }
+    };
+    // The three birds the physical device plays. Matched on eBird's common name.
+    const BIRDS = [
+      { name: "Kingfisher",       match: ["common kingfisher", "kingfisher"] },
+      { name: "Eurasian Magpie",  match: ["eurasian magpie", "magpie"] },
+      { name: "Tufted Duck",      match: ["tufted duck"] }
+    ];
+    // Free key, issued instantly: https://ebird.org/api/keygen  (leave "" and the
+    // panel still shows live masking - only the sighting counts go blank.)
+    const EBIRD_KEY       = "";
+    const EBIRD_BACK_DAYS = 30;
+    const EBIRD_DIST_KM   = 5;
+
+    const GEO_ON = true;               // "you are here" dot - needs https
+    // Same acoustic model as the firmware, so the twin and the device agree.
+    const BIRD_DB = 62, PLANE_DB_REF = 88, PLANE_REF_M = 300, DUCK_RANGE = 12;
   </script>
 
   <a-scene
@@ -91,6 +114,11 @@
         </a-entity>
       </a-entity>
     </a-entity>
+
+    <!-- WHITE disc: Queen Elizabeth Olympic Park -->
+    <a-entity id="discQeop" mindar-image-target="targetIndex: 1" bird-disc="site: qeop"></a-entity>
+    <!-- BLACK disc: Royal Docks -->
+    <a-entity id="discDocks" mindar-image-target="targetIndex: 2" bird-disc="site: docks"></a-entity>
   </a-scene>
 
   <script>
@@ -141,7 +169,8 @@
     const hud = document.getElementById("hud");
     const anchor = document.getElementById("anchor");
     anchor.addEventListener("targetFound", () => { hud.textContent = "Skydom found"; hud.classList.add("found"); });
-    anchor.addEventListener("targetLost",  () => { hud.textContent = "Point your camera at the Skydom sticker"; hud.classList.remove("found"); });
+    anchor.addEventListener("targetLost",  () => { hud.textContent = HUD_IDLE; hud.classList.remove("found"); });
+    const HUD_IDLE = "Point your camera at the Skydom sleeve or a bird disc";
 
     // Swap placeholder for the real QEOP model if qeop.glb exists
     fetch(MODEL_URL, { method: "HEAD" }).then(r => {
@@ -281,6 +310,23 @@
                            <a-text value="${l.name}" color="#ffffff" align="center" width="58" position="0 0 0.05"></a-text>`;
           this.el.appendChild(tag);
         });
+        // "you are here" - the viewer's own GPS fix, dropped into the model
+        const you = new THREE.Group();
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 12), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+        dot.position.y = 2.2; you.add(dot);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 4.4, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+        stem.position.y = 2.2; you.add(stem);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.38, 6, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85 }));
+        halo.rotation.x = Math.PI / 2; halo.position.y = 0.7; you.add(halo);
+        you.visible = false; root.add(you); this.you = you;
+        const youTag = document.createElement("a-entity");
+        youTag.setAttribute("look-at", "[camera]");
+        youTag.setAttribute("scale", `${1 / SITE_SCALE} ${1 / SITE_SCALE} ${1 / SITE_SCALE}`);
+        youTag.setAttribute("visible", false);
+        youTag.innerHTML = `<a-plane width="22" height="4.6" color="#ff3b30" opacity="0.92"></a-plane>
+                            <a-text value="YOU ARE HERE" color="#ffffff" align="center" width="56" position="0 0 0.05"></a-text>`;
+        this.el.appendChild(youTag); this.youTag = youTag;
+
         this.poll();
         this.timer = setInterval(() => this.poll(), FLIGHT_POLL_S * 1000);
       },
@@ -377,6 +423,20 @@
             p.trail.geometry.setDrawRange(0, p.pts.length); p.trail.geometry.attributes.position.needsUpdate = true;
           }
         }
+        // place the viewer, if the browser has given us a fix
+        const g = window.SKYDOM_GEO;
+        if (this.you) {
+          const ok = g && g.state === "live" && g.lat != null;
+          this.you.visible = ok;
+          this.youTag.setAttribute("visible", ok);
+          if (ok) {
+            const m = toModel(g.lat, g.lon);
+            this.you.position.set(m.x, 0, m.z);
+            this.youTag.object3D.position.set(m.x, 7.5, m.z);
+            const pulse = 1 + 0.18 * Math.sin(now / 320);
+            this.you.children[2].scale.set(pulse, pulse, 1);
+          }
+        }
         if (hud.classList.contains("found")) hud.textContent = (hud.dataset.flights || status);
       }
     });
@@ -392,6 +452,194 @@
       real.appendChild(air);
     });
   })();
+  </script>
+
+  <script>
+  /* ---------- GPS: where the viewer actually is ----------
+     Needs https (GitHub Pages is fine). Nothing here blocks the AR if it fails. */
+  window.SKYDOM_GEO = { lat: null, lon: null, acc: null, t: 0, state: "off" };
+  (function () {
+    if (!GEO_ON || !navigator.geolocation) { window.SKYDOM_GEO.state = "unavailable"; return; }
+    window.SKYDOM_GEO.state = "locating";
+    navigator.geolocation.watchPosition(
+      pos => Object.assign(window.SKYDOM_GEO, {
+        lat: pos.coords.latitude, lon: pos.coords.longitude,
+        acc: pos.coords.accuracy, t: Date.now(), state: "live" }),
+      err => { window.SKYDOM_GEO.state = err.code === 1 ? "denied" : "unavailable"; },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+    );
+  })();
+
+  const metresBetween = (a, b) => {
+    const dLat = (b.lat - a.lat) * 110540;
+    const dLon = (b.lon - a.lon) * 111320 * Math.cos((a.lat + b.lat) / 2 * Math.PI / 180);
+    return Math.hypot(dLat, dLon);
+  };
+  const prettyDist = m => m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`;
+
+  /* ---------- the acoustic model, identical to the firmware ---------- */
+  const planeDbAt = slantM => PLANE_DB_REF - 20 * Math.log10(Math.max(slantM, 1) / PLANE_REF_M);
+  function maskingAt(site, planes) {
+    // every aircraft contributes, summed as energy - the graded model that replaced
+    // the proximity threshold after it failed to fire on 13 Dec.
+    let energy = 0, loudest = 0, nearest = null, nearestM = Infinity;
+    planes.forEach(a => {
+      const ground = metresBetween(site, { lat: a.lat, lon: a.lon });
+      const slant = Math.hypot(ground, (a.ft || 0) * 0.3048);
+      const db = planeDbAt(slant);
+      energy += Math.pow(10, db / 10);
+      if (db > loudest) loudest = db;
+      if (slant < nearestM) { nearestM = slant; nearest = a; }
+    });
+    const masker = energy > 0 ? 10 * Math.log10(energy) : 0;
+    const clarity = Math.max(0, Math.min(1, (BIRD_DB - masker + DUCK_RANGE / 2) / DUCK_RANGE));
+    return { masker, loudest, clarity, nearest, nearestM, count: planes.length };
+  }
+
+  /* ---------- aircraft over an arbitrary site (the discs are not QEOP) ---------- */
+  const SkyFeed = (function () {
+    const parse = j => (j.ac || j.aircraft || [])
+      .filter(a => a.lat != null && a.lon != null && a.alt_baro !== "ground")
+      .map(a => ({ id: a.hex, label: (a.flight || a.r || a.hex || "").trim(), lat: a.lat, lon: a.lon,
+                   ft: typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom || 0) }));
+    const urls = (la, lo, r) => [
+      `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
+      `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`,
+      `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`
+    ];
+    const wraps = [];
+    if (typeof FLIGHT_PROXY === "string" && FLIGHT_PROXY) wraps.push(u => FLIGHT_PROXY + encodeURIComponent(u));
+    wraps.push(u => u, u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u));
+    const cache = {};
+    return { async get(key, site) {
+      const c = cache[key];
+      if (c && Date.now() - c.t < FLIGHT_POLL_S * 1000) return c.v;
+      for (const u of urls(site.lat.toFixed(4), site.lon.toFixed(4), FLIGHT_RADIUS_NM)) {
+        for (const w of wraps) {
+          try {
+            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4500);
+            const r = await fetch(w(u), { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
+            if (!r.ok) continue;
+            const v = parse(await r.json());
+            cache[key] = { t: Date.now(), v }; return v;
+          } catch (e) { /* next route */ }
+        }
+      }
+      return c ? c.v : null;
+    }};
+  })();
+
+  /* ---------- recent bird records at a site (eBird) ---------- */
+  const BirdFeed = (function () {
+    const cache = {};
+    return { async get(key, site) {
+      if (!EBIRD_KEY) return { state: "nokey", rows: [] };
+      const c = cache[key];
+      if (c && Date.now() - c.t < 15 * 60 * 1000) return c.v;
+      const u = `https://api.ebird.org/v2/data/obs/geo/recent?lat=${site.lat.toFixed(3)}&lng=${site.lon.toFixed(3)}`
+              + `&dist=${EBIRD_DIST_KM}&back=${EBIRD_BACK_DAYS}&includeProvisional=true`;
+      try {
+        const r = await fetch(u, { headers: { "x-ebirdapitoken": EBIRD_KEY }, cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const obs = await r.json();
+        const rows = BIRDS.map(b => {
+          const hits = obs.filter(o => b.match.some(m => (o.comName || "").toLowerCase() === m));
+          return { name: b.name, records: hits.length,
+                   birds: hits.reduce((n, o) => n + (o.howMany || 1), 0),
+                   last: hits.length ? hits.map(o => o.obsDt).sort().pop().slice(0, 10) : null };
+        });
+        const v = { state: "ok", rows }; cache[key] = { t: Date.now(), v }; return v;
+      } catch (e) { return { state: "error", rows: [] }; }
+    }};
+  })();
+
+  /* ---------- what you see when you scan a disc ---------- */
+  AFRAME.registerComponent("bird-disc", {
+    schema: { site: { type: "string" } },
+    init() {
+      const S = this.site = SITES[this.data.site];
+      const A = S.accent;
+      const el = this.el;
+      const t = (v, x, y, w, col, align) => `<a-text value="${v}" color="${col}" align="${align || 'left'}" width="${w}" position="${x} ${y} 0.004"></a-text>`;
+      let rows = "";
+      BIRDS.forEach((b, i) => {
+        const y = -0.015 - i * 0.105;
+        rows += `<a-plane width="0.95" height="0.088" color="#121a18" opacity="0.72" position="0 ${y} ${0.012 + i * 0.004}"></a-plane>`
+             +  `<a-text value="${b.name}" color="#F7F5EF" width="1.05" position="-0.455 ${y + 0.022} ${0.016 + i * 0.004}"></a-text>`
+             +  `<a-plane width="0.44" height="0.016" color="#2a3a34" position="-0.235 ${y - 0.022} ${0.016 + i * 0.004}"></a-plane>`
+             +  `<a-plane id="bar-${this.data.site}-${i}" width="0.44" height="0.016" color="${A}" position="-0.235 ${y - 0.022} ${0.017 + i * 0.004}"></a-plane>`
+             +  `<a-text id="cnt-${this.data.site}-${i}" value="" color="${A}" align="right" width="0.95" position="0.46 ${y + 0.012} ${0.016 + i * 0.004}"></a-text>`;
+      });
+      el.innerHTML =
+        `<a-plane width="1.04" height="0.62" color="#0b1210" opacity="0.9" position="0 0 0.008"></a-plane>
+         <a-plane width="1.04" height="0.006" color="${A}" position="0 0.31 0.009"></a-plane>
+         ${t(S.short, -0.5, 0.255, 1.25, A)}
+         ${t("SKYDOM · LIVE", 0.5, 0.255, 0.9, "#8fa09a", "right")}
+         <a-text id="sky-${this.data.site}" value="reading the sky…" color="#F7F5EF" width="0.92" position="-0.5 0.175 0.009"></a-text>
+         <a-text id="hint-${this.data.site}" value="" color="#8fa09a" width="0.80" position="-0.5 0.115 0.009"></a-text>
+         ${rows}
+         <a-plane width="1.04" height="0.006" color="#2a3a34" position="0 -0.255 0.009"></a-plane>
+         <a-text id="you-${this.data.site}" value="" color="#8fa09a" width="0.80" position="-0.5 -0.295 0.009"></a-text>`;
+
+      el.addEventListener("targetFound", () => {
+        hud.textContent = S.short + " · live"; hud.classList.add("found");
+        this.refresh(); this.timer = setInterval(() => this.refresh(), FLIGHT_POLL_S * 1000);
+      });
+      el.addEventListener("targetLost", () => {
+        hud.textContent = HUD_IDLE; hud.classList.remove("found");
+        clearInterval(this.timer); this.timer = null;
+      });
+    },
+
+    async refresh() {
+      const key = this.data.site, S = this.site;
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.setAttribute("value", v); };
+
+      // --- where you are ---
+      const g = window.SKYDOM_GEO;
+      if (g.state === "live" && g.lat != null) {
+        const d = metresBetween(g, S);
+        const other = Object.values(SITES).find(x => x !== S);
+        const dOther = metresBetween(g, other);
+        set("you-" + key, d < 1200
+          ? `● YOU ARE HERE · ${prettyDist(d)} from the centre`
+          : `You are ${prettyDist(d)} away` + (dOther < d ? ` · nearer ${other.short.toLowerCase()}` : ""));
+      } else {
+        set("you-" + key, { locating: "finding your location…", denied: "location off — allow it to place yourself",
+                            unavailable: "location unavailable on this device", off: "" }[g.state] || "");
+      }
+
+      // --- the sky over THIS site ---
+      const planes = await SkyFeed.get(key, S);
+      let clarity = null;
+      if (planes) {
+        const m = maskingAt(S, planes);
+        clarity = m.clarity;
+        set("sky-" + key, `${m.count} aircraft overhead · noise floor ${m.masker.toFixed(0)} dB`);
+        set("hint-" + key, m.count === 0 ? "clear sky — the birds have it to themselves"
+          : `nearest ${prettyDist(m.nearestM)} away · ${Math.round(clarity * 100)}% of the song survives`);
+      } else {
+        set("sky-" + key, "sky feed unreachable");
+        set("hint-" + key, "showing sighting records only");
+      }
+
+      // --- the birds ---
+      const bird = await BirdFeed.get(key, S);
+      BIRDS.forEach((b, i) => {
+        const bar = document.getElementById(`bar-${key}-${i}`);
+        if (bar && clarity != null) {
+          const w = Math.max(0.004, 0.44 * clarity);
+          bar.setAttribute("width", w);
+          bar.setAttribute("position", `${-0.455 + w / 2} ${-0.037 - i * 0.105} ${0.017 + i * 0.004}`);
+          bar.setAttribute("color", clarity > 0.6 ? S.accent : clarity > 0.3 ? "#E8C547" : "#E8863F");
+        }
+        const row = bird.rows[i];
+        set(`cnt-${key}-${i}`,
+          bird.state === "ok" ? (row && row.records ? `${row.birds} seen · ${row.records} records` : "no recent records")
+          : bird.state === "nokey" ? "—" : "records unavailable");
+      });
+    }
+  });
   </script>
 </body>
 </html>

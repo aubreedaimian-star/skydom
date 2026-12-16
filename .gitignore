@@ -1,1 +1,6 @@
 .DS_Store
+# WiFi + MQTT credentials. config.example.h is the template that IS tracked.
+esp32/skydom_v3/config.h
+**/config.h
+*.pyc
+__pycache__/
