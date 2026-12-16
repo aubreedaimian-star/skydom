@@ -7,7 +7,7 @@
 | Group | DATA WIZARDS |
 | Members | Namita Senthil Kumaran, Tim Gantumur, Aubree Daimian  |
 | Repository | https://github.com/aubreedaimian-star/skydom|
-| Leaflet (GitHub Pages) | TODO https://USER.github.io/REPO |
+| Leaflet (GitHub Pages) | https://aubreedaimian-star.github.io/skydom/ |
 | Showcase | Thursday 17 December 2026 |
 
 
