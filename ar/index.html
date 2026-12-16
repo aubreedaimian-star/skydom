@@ -6,7 +6,6 @@
   <title>Skydom AR</title>
   <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
     #hud {
@@ -25,13 +24,9 @@
     1. MODEL: put your QEOP site model in this folder as qeop.glb
        (Blender: File > Export > glTF 2.0, format "glTF Binary (.glb)").
        Until that file exists, a placeholder massing model is shown.
-    2. SENSORS: set SENSOR_MODE below to "mqtt" and fill in the topic
-       when the real sensors are publishing. "fake" generates demo values.
+    2. WEATHER: the panel reads Open-Meteo (modelled) for QEOP.
   -->
   <script>
-    const SENSOR_MODE  = "fake";                       // "fake" or "mqtt"
-    const MQTT_URL     = (location.protocol === "https:" ? "wss" : "ws") + "://mqtt.cetools.org:" + (location.protocol === "https:" ? "8081" : "8080");
-    const MQTT_TOPIC   = "student/CASA0016/skydom/#";  // change to the group's topic
     const MODEL_URL    = "qeop.glb";
     // LIVE FLIGHTS
     // LOOK - change colours here (any CSS colour)

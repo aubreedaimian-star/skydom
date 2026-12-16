@@ -54,7 +54,7 @@ Planes within 20 nautical miles fly over the model in real time: heading, altitu
 - Scanning tip: start roughly above the sticker, then tilt. Detection is easiest near top-down; once locked it keeps tracking at an angle.
 
 ## Live sensors
-In `index.html`, set `SENSOR_MODE = "mqtt"` and change `MQTT_TOPIC` to the topic the board publishes on.
+The weather panel reads Open-Meteo (modelled data). The device sensors are not connected to the AR yet.
 The last part of each topic becomes the label, e.g. `.../skydom/temperature` shows as `temperature: 21.4`.
 Check the broker WebSocket port with the module notes; the ports in the file are a guess.
 
