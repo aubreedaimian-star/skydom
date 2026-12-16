@@ -118,7 +118,7 @@ The weather station matters more than it looks. It is a Davis Vantage Pro 2 phys
 
 Both sites are covered by **one** API call — a single centre and radius containing both — to stay inside the rate limit.
 
-**Rejected:** Open-Meteo (One Call needs a payment card; modelled London data is worse than an in-Park sensor — kept as backup only) and iNaturalist as a live feed (historical human observations; kept as a reference layer in the twin).
+**Rejected:** OpenWeatherMap (One Call 3.0 needs a payment card; modelled London-wide data is worse than an in-Park sensor) and iNaturalist as a live feed (historical human observations; kept as a reference layer in the twin).
 
 ---
 
@@ -155,9 +155,8 @@ One ESP32 runs the device. One laptop or Pi gathers the data. The device never c
 | Device | ESP32 (Arduino framework), PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo | WiFi built in; I2S for the microphone; enough ADC1 pins |
 | Output | WS2812B ring, MG90S servo, DFPlayer Mini + speaker | |
 | Fabrication | TODO printer, filament, slicer, settings; frosted acrylic cut at Pool Street | |
-| Twin | Babylon.js, AR on phone, image-detection based | TODO confirm | →
 | Twin | A-Frame 1.5 + MindAR 1.2.5 image tracking, in the phone browser; live ADS-B from adsb.lol through a Cloudflare Worker relay | Runs from a link, no app install; the sticker is the anchor |
-| Design | Claude Design canvas, 3 boards | TODO CAD tool for the print | →
+| Design | Claude Design canvas, 3 boards | |
 | Design | Hand sketches and Procreate drawings (Figures 2–3); digital boards for the print stack (Figure 6) | TODO CAD tool for the print |
 
 **Why ESP32 and not ESP8266:** the 8266 has one analog pin and no usable I2S here. Note also that ESP32 **ADC2 stops working when WiFi is on**, so the tonearm potentiometer is on GPIO 34 (ADC1, input-only).
@@ -268,7 +267,7 @@ The most useful thing in this project is the list of things we got wrong.
 | Dome with three separate dials | Turntable with one derived value | Three readings side by side is a dashboard. One computed number is an instrument |
 | BirdNET-Go species identification | Plain sound-level microphone | Scope, and a level is what the audibility formula actually needs |
 | Single needle as plane compass | LED ring for planes, servo for the needle | A needle can only point at one aircraft; the sky has several |
-| Open-Meteo weather | UCL CE station on the Park | A London-wide model is not the Park's air |
+| London-wide modelled weather | UCL CE station on the Park | A London-wide model is not the Park's air |
 | MAX9814 microphone | INMP441 | The MAX9814's automatic gain control turns gain down as sound rises — a shout and a clap read nearly the same. It would have flattened the exact difference the device exists to show |
 | "Aircraft mask birdsong at QEOP" | "QEOP is a refuge; the Royal Docks isn't" | Stratford is off the departure lines |
 | Historical layers (dinosaur era, colonial-era buildings) | Dropped | QEOP sits on London Clay under Devensian gravels, chalk beneath. No dinosaur-bearing strata |
@@ -347,7 +346,7 @@ TODO — one short paragraph per member, specific and honest. The individual ref
 
 **Design references.** TODO list each mood-board image with its original creator and link. Do not publish an image whose source you cannot credit.
 
-**Generative AI.** We used Claude (Anthropic) to help plan the concept, draft the poller and firmware, research data sources and compile background notes. The poller logic was tested offline (`pi/test_skydom.py`). TODO state plainly what the group tested on real hardware, what it changed, and what it verified against primary sources. The module permits GenAI use; be specific about what was generated.
+**Generative AI.** We used Claude (Anthropic) to check and correct parts of this README and repository, and to help plan the concept, draft the poller and firmware, research data sources and compile background notes. The poller logic was tested offline (`pi/test_skydom.py`). TODO state plainly what the group tested on real hardware, what it changed, and what it verified against primary sources. The module permits GenAI use; be specific about what was generated.
 
 ---
 
