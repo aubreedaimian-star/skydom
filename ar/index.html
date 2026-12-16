@@ -187,25 +187,24 @@
       readout.setAttribute("value", lines.length ? lines.join("\n") : "waiting for data...");
     }
 
-    if (SENSOR_MODE === "mqtt") {
-      const client = mqtt.connect(MQTT_URL);
-      client.on("connect", () => client.subscribe(MQTT_TOPIC));
-      client.on("message", (topic, msg) => {
-        const key = topic.split("/").pop();
-        const raw = msg.toString();
-        const num = parseFloat(raw);
-        values[key] = isNaN(num) ? raw : num.toFixed(1);
-        render();
-      });
-    } else {
-      // demo values so the AR can be shown before the sensors arrive
-      setInterval(() => {
-        values["Temp (C)"]   = (8 + Math.random() * 2).toFixed(1);
-        values["Humidity %"] = (70 + Math.random() * 8).toFixed(0);
-        values["Light (lx)"] = (300 + Math.random() * 150).toFixed(0);
-        render();
-      }, 1500);
+    // Weather for QEOP from Open-Meteo (modelled, not a sensor in the Park). CC BY 4.0.
+    const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=51.5385&longitude=-0.0165&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover";
+    async function updateWeather() {
+      try {
+        const r = await fetch(WEATHER_URL);
+        if (!r.ok) throw new Error(r.status);
+        const c = (await r.json()).current;
+        readout.setAttribute("value", [
+          `Temp ${c.temperature_2m} C   Humidity ${c.relative_humidity_2m}%`,
+          `Wind ${c.wind_speed_10m} km/h   Cloud ${c.cloud_cover}%`,
+          "Open-Meteo model"
+        ].join("\n"));
+      } catch (e) {
+        readout.setAttribute("value", "weather unavailable");
+      }
     }
+    updateWeather();
+    setInterval(updateWeather, 600000);
   </script>
 
   <script>

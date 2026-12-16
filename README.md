@@ -155,7 +155,7 @@ One ESP32 runs the device. One laptop or Pi gathers the data. The device never c
 | Device | ESP32 (Arduino framework), PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo | WiFi built in; I2S for the microphone; enough ADC1 pins |
 | Output | WS2812B ring, MG90S servo, DFPlayer Mini + speaker | |
 | Fabrication | TODO printer, filament, slicer, settings; frosted acrylic cut at Pool Street | |
-| Twin | A-Frame 1.5 + MindAR 1.2.5 image tracking, in the phone browser; live ADS-B from adsb.lol through a Cloudflare Worker relay | Runs from a link, no app install; the sticker is the anchor |
+| Twin | A-Frame 1.5 + MindAR 1.2.5 image tracking, in the phone browser; live ADS-B from adsb.lol through a Cloudflare Worker relay; weather panel from Open-Meteo (modelled) | Runs from a link, no app install; the sticker is the anchor |
 | Design | Claude Design canvas, 3 boards | |
 | Design | Hand sketches and Procreate drawings (Figures 2–3); digital boards for the print stack (Figure 6) | TODO CAD tool for the print |
 
@@ -328,6 +328,7 @@ TODO — one short paragraph per member, specific and honest. The individual ref
 - UCL Connected Environments weather station, `mqtt.cetools.org`
 - InvenSense/TDK INMP441 datasheet DS-INMP441-00 — the −26 dBFS @ 94 dB SPL figure. **Cite the datasheet, not a blog.**
 - Libraries: PubSubClient, ArduinoJson, Adafruit NeoPixel, Servo, paho-mqtt, requests, A-Frame, MindAR, mqtt.js
+- Open-Meteo — https://open-meteo.com, weather data under CC BY 4.0; used by the AR weather panel
 - adsb.lol — https://adsb.lol, data under the Open Database License (ODbL) 1.0; used live by the AR
 
 **Aircraft noise and birdsong** (notes in `docs/birdsong-planes-and-sky.md`)
