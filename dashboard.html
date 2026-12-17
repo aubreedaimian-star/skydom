@@ -3,45 +3,84 @@
 <style>
 body{margin:0;background:#0e1630;color:#fff;font:15px system-ui,sans-serif;padding:14px;max-width:900px;margin:auto}
 h1{font-size:22px;margin:4px 0}h2{font-size:14px;color:#ffc43d;margin:0 0 8px}
-.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .card{background:#1a2547;border-radius:10px;padding:12px}
 .big{font-size:34px;font-weight:700}.dim{color:#aab4d4;font-size:13px}
 .bar{height:8px;background:#33406b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#6fc2a3}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:220px;overflow:auto;margin:0}
 a{color:#6fc2a3}
+.card{min-width:0;overflow-wrap:anywhere;padding:18px}
+body{line-height:1.45}.big{line-height:1.2;margin-top:6px}
+.level{display:inline-block;font-weight:650;font-size:14px;margin:5px 0;color:var(--tone)}
+[data-tone=low]{--tone:#85e5bc}[data-tone=moderate]{--tone:#ffdc79}[data-tone=high]{--tone:#ff9e89}
+.bar i{background:var(--tone,#6fc2a3)}
+.mask{display:block;font-weight:650;color:#ffb7a3;margin:6px 0}
+.mask:empty,.level:empty{display:none}
+details{font-size:14px;margin-top:12px}summary{cursor:pointer;color:#95e9d3}
+#status{color:#c5d3fc}#feed{margin-top:10px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:14px}}
 </style></head><body>
 <h1>Skydom: who shares the Park's sky?</h1>
 <p class="dim"><a href="./">Leaflet</a> · <a href="ar/">AR twin</a></p>
 <div class="grid">
- <div class="card"><h2>DEVICE (MQTT)</h2><div id="status" class="dim">connecting…</div>
-  <div class="big" id="clar">–</div><div class="dim">birdsong getting through</div><div class="bar"><i id="clarbar"></i></div><div id="dev"></div></div>
+ <div class="card"><h2>ESP32 DEVICE · MQTT</h2><div id="status" class="dim">connecting…</div>
+  <div class="big" id="clar">–</div><div class="dim">device birdsong clarity</div><div class="bar"><i id="clarbar"></i></div><div id="dev"></div><details id="help"><summary>ESP32 connection guide</summary>
+Power on the ESP32 and check Wi-Fi. The Skydom firmware should publish every 5 seconds to <code>student/CASA0019/skydom/state</code> on <code>mqtt.cetools.org:1883</code>. Check the serial monitor for “MQTT connected”. This dashboard subscribes automatically.</details></div>
  <div class="card"><h2>QUEEN ELIZABETH OLYMPIC PARK</h2><div class="big" id="qeop-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="qeop-b"></i></div><div id="qeop-t">loading…</div></div>
  <div class="card"><h2>ROYAL DOCKS</h2><div class="big" id="docks-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="docks-b"></i></div><div id="docks-t">loading…</div></div>
  <div class="card"><h2>WEATHER AT THE PARK</h2><div id="wx">loading…</div><div class="dim">Open-Meteo model, CC BY 4.0</div></div>
 </div>
-<div class="card" style="margin-top:10px"><h2>MQTT FEED</h2><div class="dim">student/CASA0019/skydom/# on mqtt.cetools.org</div><pre id="feed">waiting for messages…</pre></div>
-<p class="dim">Flights: adsb.lol (ODbL), via our relay.</p>
+<p class="dim">Skydom noise scale · Low ≤ 56 dB · Moderate &gt; 56 and &lt; 68 dB · High ≥ 68 dB. The two sites use estimated aircraft noise. The ESP32 reports room sound and uses both room and aircraft noise for clarity. A dash means no data.</p>
+<div class="card" style="margin-top:10px"><h2>MQTT FEED</h2><div class="dim">student/CASA0019/skydom/state on mqtt.cetools.org</div><pre id="feed">waiting for messages…</pre></div>
+<p class="dim">Flight sources: adsb.lol (ODbL), adsb.fi and OpenSky via Skydom. Site estimates refresh every 45 seconds.</p>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const PROXY="https://skydom-flights.namitas-ed.workers.dev/?url=";
 const SITES={qeop:[51.5385,-0.0165],docks:[51.5048,0.0495]};
-function bar(c,v){$(c[0]).textContent=Math.round(v*100)+"%";$(c[1]).style.width=v*100+"%";}
-/* same acoustic model as the firmware */
+for(const id of ['clar','qeop-c','docks-c']){
+ const card=$(id).closest('.card');
+ card.querySelector('.bar').insertAdjacentHTML('afterend','<span class="mask"></span><span class="level"></span>');
+}
+function reading(id,v,db,kind){
+ const card=$(id).closest('.card'),valid=Number.isFinite(v),pct=Math.max(0,Math.min(100,v*100));
+ $(id).textContent=!valid?'–':pct>0&&pct<0.5?'<1%':Math.round(pct)+'%';
+ card.querySelector('.bar i').style.width=(valid?pct:0)+'%';
+ card.querySelector('.mask').textContent=valid&&pct===0?'Birdsong fully masked':'';
+ const level=db>=68?'High':db<=56?'Low':'Moderate';
+ card.dataset.tone=Number.isFinite(db)?level.toLowerCase():'';
+ card.querySelector('.level').textContent=Number.isFinite(db)?kind+' noise · '+level+' · '+(Math.round(db*10)/10).toFixed(1)+' dB':'';
+}
+/* Site estimates sum aircraft sound energy. */
 function mask(site,list){let e=0,near=Infinity;for(const a of list){
  const g=Math.hypot((a.lat-site[0])*110540,(a.lon-site[1])*111320*Math.cos(site[0]*Math.PI/180));
  const s=Math.hypot(g,(typeof a.alt_baro==="number"?a.alt_baro:a.alt_geom||0)*0.3048);
  e+=10**((88-20*Math.log10(Math.max(s,1)/300))/10);near=Math.min(near,s);}
  const m=e?10*Math.log10(e):0;return{m,near,n:list.length,c:Math.max(0,Math.min(1,(62-m+6)/12))};}
-async function flights(){for(const k in SITES){try{
- const r=await fetch(PROXY+encodeURIComponent(`https://api.adsb.lol/v2/lat/${SITES[k][0]}/lon/${SITES[k][1]}/dist/20`),{cache:"no-store"});
- if(!r.ok)throw 0;const j=await r.json();
- const x=mask(SITES[k],(j.ac||j.aircraft||[]).filter(a=>a.lat!=null&&a.alt_baro!=="ground"));
- bar([k+"-c",k+"-b"],x.c);
- $(k+"-t").textContent=`${x.n} aircraft within 20 nm · noise ${x.m.toFixed(0)} dB`+(x.n?` · nearest ${(x.near/1000).toFixed(1)} km`:"");
-}catch(e){$(k+"-c").textContent="–";$(k+"-b").style.width=0;$(k+"-t").textContent="flight feed unreachable";}
- await new Promise(r=>setTimeout(r,1500));}
- setTimeout(flights,45000);}
+async function flights(){
+ const urls=['https://skydom-east-london-flights.airplane1233.chatgpt.site/flights',
+ PROXY+encodeURIComponent('https://api.adsb.lol/v2/lat/51.52/lon/0.016/dist/23')];
+ let data=null;
+ for(const url of urls){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+  try{
+   const r=await fetch(url,{cache:'no-store',signal:ctl.signal,credentials:'omit'});
+   if(!r.ok)continue;
+   const j=await r.json(),time=j.now<1e11?j.now*1000:j.now;
+   if(!Number.isFinite(time)||Math.abs(Date.now()-time)>60000||!Array.isArray(j.ac))continue;
+   data={time,rows:j.ac};break;
+  }catch{}finally{clearTimeout(timer)}
+ }
+ for(const [k,site] of Object.entries(SITES)){
+  if(!data){reading(k+'-c',null,null);$(k+'-t').textContent='Flight feed unavailable · retrying';continue}
+  const rows=data.rows.filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&a.alt_baro!=='ground'&&Number.isFinite(a.alt_baro??a.alt_geom)&&
+   (a.seen_pos??0)<45&&Math.hypot((a.lat-site[0])*110540,(a.lon-site[1])*111320*Math.cos(site[0]*Math.PI/180))<=20*1852);
+  const x=mask(site,rows);
+  reading(k+'-c',x.c,x.n?x.m:null,'Aircraft');
+  $(k+'-t').textContent=x.n+' aircraft within 20 nm'+(x.n?' · nearest '+(x.near/1000).toFixed(1)+' km':'')+' · '+new Date(data.time).toISOString().slice(11,19)+' UTC';
+ }
+ setTimeout(flights,45000);
+}
 async function weather(){try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.5385&longitude=-0.0165&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover");
  if(!r.ok)throw 0;const c=(await r.json()).current;
  $("wx").textContent=`${c.temperature_2m} °C · humidity ${c.relative_humidity_2m}% · wind ${c.wind_speed_10m} km/h · cloud ${c.cloud_cover}%`;
@@ -52,14 +91,36 @@ function onMessage(topic,msg,packet){
  const raw=msg.toString().slice(0,600),saved=packet&&packet.retain;
  lines.unshift(`${new Date().toLocaleTimeString()}${saved?" (saved)":""}  ${topic}\n${raw}`);lines.length=Math.min(lines.length,15);
  $("feed").textContent=lines.join("\n\n");
- if(!topic.endsWith("/state"))return;let d;try{d=JSON.parse(raw)}catch(e){return}if(!d)return;
- $("status").textContent=saved?"last saved message, device may be off":(d.demo?"live, DEMO mode (simulated plane)":"live");
- if(typeof d.clarity==="number")bar(["clar","clarbar"],Math.max(0,Math.min(1,d.clarity)));
- $("dev").textContent=`record: ${d.site} · bird: ${d.bird} · room ${d.db} dB · planes ${d.planes}`+(d.nearest_km!=null?` · nearest ${d.nearest_flight||"?"} ${d.nearest_km} km`:"");
+ if(topic!==topicName)return;
+ let d;try{d=JSON.parse(raw)}catch{return}
+ if(!d||!Number.isFinite(d.clarity)||d.clarity<0||d.clarity>1)return;
+ last=saved?0:Date.now();retained=!!saved;demo=!!d.demo;
+ reading('clar',d.clarity,d.db,'Room');
+ $('dev').textContent='Site: '+(d.site??'–')+' · Bird: '+(d.bird??'–')+' · Planes: '+(d.planes??'–')+(d.nearest_flight?' · '+d.nearest_flight:'');
+ deviceStatus();
 }
-if(window.mqtt){const c=mqtt.connect("wss://mqtt.cetools.org:8081");
- c.on("connect",()=>{$("status").textContent="connected, waiting for the device";c.subscribe("student/CASA0019/skydom/#")});
- c.on("message",onMessage);c.on("offline",()=>$("status").textContent="broker offline");
-}else $("status").textContent="MQTT library did not load";
+const topicName='student/CASA0019/skydom/state';
+let last=0,retained=false,demo=false,connected=false;
+function deviceStatus(){
+ const old=last&&Date.now()-last>16000;
+ if(!connected)return;
+ $('status').textContent=retained?'Saved reading · waiting for live ESP32 data':
+ old?'ESP32 updates paused · last reading '+new Date(last).toLocaleTimeString():
+ !last?'MQTT connected · waiting for ESP32 data':
+ 'ESP32 live · '+new Date(last).toLocaleTimeString();
+ if(demo)$('status').textContent+=' · simulated flights';
+}
+if(window.mqtt){
+ const c=mqtt.connect('wss://mqtt.cetools.org:8081',{reconnectPeriod:4000,resubscribe:false});
+ c.on('connect',()=>c.subscribe(topicName,(err,grants)=>{
+   connected=!err&&grants?.[0]?.qos<128;
+   if(!connected){$('status').textContent='MQTT subscription failed';return}
+   deviceStatus();
+ }));
+ c.on('message',onMessage);
+ c.on('close',()=>{connected=false;$('status').textContent='MQTT offline · reconnecting'+(last||retained?' · previous reading':'')});
+ c.on('error',()=>{connected=false;$('status').textContent='MQTT connection failed · retrying'});
+ setInterval(deviceStatus,2000);
+}else $('status').textContent='MQTT library did not load';
 flights();weather();setInterval(weather,600000);
 </script></body></html>
