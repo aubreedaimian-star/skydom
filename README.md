@@ -17,7 +17,7 @@
 
 Skydom is a desk instrument shaped like a vinyl turntable. It listens to the sky over Queen Elizabeth Olympic Park and converts it into one number a person can picture without being told how:
 
-![Skydom, built and lit](images/cover1.png)
+![Skydom, built and lit](images/finalcover.png)
 
 
 ## The device
@@ -25,7 +25,7 @@ Skydom is a desk instrument shaped like a vinyl turntable. It listens to the sky
 <table>
 <tr>
 <td width="50%"><img src="images/bird1.png" alt="A bird token in its seat and the inner ring lit"></td>
-<td width="50%"><img src="images/top1.png" alt="Both rings seen from directly above"></td>
+<td width="50%"><img src="images/upview.png" alt="Both rings seen from directly above"></td>
 </tr>
 <tr>
 <td><b>A bird in its seat.</b> The inner ring takes that bird's colour and breathes with it — steady when the song is getting through, gasping when a plane is on top of it.</td>
