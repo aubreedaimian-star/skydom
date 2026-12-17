@@ -11,9 +11,9 @@
     #hud {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
       z-index: 10; background: rgba(14,22,48,.85); color: #fff;
-      padding: 10px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+      padding: 10px 16px; border-radius: 999px; font-size: 14px; white-space: pre-line; width: max-content; max-width: calc(100vw - 60px); text-align:center; line-height:1.45; pointer-events:none;
     }
-    #hud.found { background: rgba(40,140,90,.9); }
+    #hud.found { background: rgba(12,25,42,.94); border-radius:14px; bottom:max(48px,env(safe-area-inset-bottom)); font-weight:600; }
   </style>
 </head>
 <body>
@@ -51,7 +51,7 @@
     // Best: your own free Cloudflare Worker (see README) - paste its URL here, e.g. "https://skydom-flights.yourname.workers.dev/?url="
     const FLIGHT_PROXY = "https://skydom-flights.namitas-ed.workers.dev/?url=";
     const FLIGHT_RADIUS_NM = 20;        // search radius around QEOP
-    const FLIGHT_POLL_S    = 15;        // seconds between updates (APIs allow 1 request/second)
+    const FLIGHT_POLL_S    = 20;        // shared by all three markers
 
     /* ---------- SITES, BIRDS, GPS ----------
        Target 0 = the SKYDOM sleeve. Target 1 = the WHITE disc (Olympic Park).
@@ -242,18 +242,6 @@
     const params = new URLSearchParams(location.search);
     const FORCE_DEMO = params.has("demo");
     const DEBUG = params.has("debug");
-    const v2 = j => (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null && a.alt_baro !== "ground").map(a => ({
-      id: a.hex, label: (a.flight || a.r || a.hex || "").trim(), lat: a.lat, lon: a.lon,
-      ft: typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom || 0), kt: a.gs || 0, trk: a.track ?? a.true_heading ?? 0 }));
-    const SOURCES = [
-      { name: "adsb.lol",       url: (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`, parse: v2 },
-      { name: "airplanes.live", url: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`, parse: v2 },
-      { name: "adsb.fi",        url: (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`, parse: v2 },
-      { name: "OpenSky",        url: (la, lo, r) => { const dLa = r / 60, dLo = r / 60 / Math.cos(la * Math.PI / 180);
-          return `https://opensky-network.org/api/states/all?lamin=${(+la - dLa).toFixed(3)}&lomin=${(+lo - dLo).toFixed(3)}&lamax=${(+la + dLa).toFixed(3)}&lomax=${(+lo + dLo).toFixed(3)}`; },
-        parse: j => (j.states || []).filter(x => x[5] != null && x[6] != null && !x[8]).map(x => ({
-          id: x[0], label: (x[1] || x[0]).trim(), lat: x[6], lon: x[5], ft: (x[7] || 0) / 0.3048, kt: (x[9] || 0) / 0.5144, trk: x[10] || 0 })) }
-    ];
     const hud = document.getElementById("hud");
     let status = "flights: connecting...";
 
@@ -336,36 +324,23 @@
         try { await this.pollOnce(); } finally { this.busy = false; }
       },
       async pollOnce() {
-        const c = toLatLonCentre(), errs = [];
-        // stick with the source that worked last time, try the others if it fails
-        const routes = [];
-        const wraps = [];
-        if (FLIGHT_PROXY) wraps.push({ via: "proxy", w: u => FLIGHT_PROXY + encodeURIComponent(u) });
-        wraps.push({ via: "direct", w: u => u });
-        wraps.push({ via: "allorigins", w: u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) });
-        wraps.push({ via: "corsproxy", w: u => "https://corsproxy.io/?url=" + encodeURIComponent(u) });
-        SOURCES.forEach((src, si) => wraps.forEach((w, wi) => routes.push({ src, key: si + ":" + wi, url: w.w(src.url(c.lat.toFixed(4), c.lon.toFixed(4), FLIGHT_RADIUS_NM)), via: w.via })));
-        routes.sort((a, b) => (b.key === this.good) - (a.key === this.good));
-        for (const route of routes) {
-          const src = route.src;
-          try {
-            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
-            const r = await fetch(route.url, { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
-            if (!r.ok) throw new Error("HTTP " + r.status);
-            const list = src.parse(await r.json());
-            this.ingest(list);
-            this.good = route.key; this.failures = 0;
-            status = `LIVE · ${list.length} planes` + (DEBUG ? ` · ${src.name} via ${route.via}` : "");
-            hud.dataset.flights = status;
-            return;
-          } catch (e) { errs.push(`${src.name}/${route.via}: ${e.name === "AbortError" ? "timeout" : (e.message || e)}`); }
+        const data=await FlightFeed(toLatLonCentre());
+        this.received=data?.time;
+        if (!data) {
+          this.ingest([]);
+          status="Flight feed offline · retrying";
+          return;
         }
-        this.failures = (this.failures || 0) + 1;
-        if (DEBUG) { hud.dataset.flights = errs.join(" | "); status = hud.dataset.flights; }
-        if (this.failures >= 2) { this.demo(); if (DEBUG) hud.dataset.flights = "DEMO · " + errs.join(" | "); }
-        else if (!DEBUG) status = "flights: retrying...";
+        const {list,time,source}=data;
+        this.ingest(list.slice(0,4));
+        const a=list[0];
+        const stamp=new Date(time).toISOString().slice(11,19);
+        const state=Date.now()-time>35000 ? 'LAST FIX' : 'LIVE';
+        status=state+' · '+list.length+' aircraft · '+stamp+' UTC'+(DEBUG?' · '+source:'');
+        if (a) status+='\n'+a.label+' · '+Math.round(a.ft).toLocaleString('en-GB')+' ft'+
+          (a.kt==null?'':' · '+Math.round(a.kt)+' kt')+' · '+a.km.toFixed(1)+' km';
       },
-      demo() {   // two simulated approaches so the piece still works offline
+            demo() {   // two simulated approaches so the piece still works offline
         const t = Date.now() / 1000;
         const legs = [
           { id: "demo1", label: "DEMO CTY12", from: [51.60, -0.12], to: [51.49, 0.08], ft: 3500, period: 160 },
@@ -389,6 +364,8 @@
             const obj = makePlane(); this.el.object3D.add(obj);
             const label = document.createElement("a-text");
             label.setAttribute("align", "center"); label.setAttribute("color", "#ffffff"); label.setAttribute("width", 70);
+            label.setAttribute("geometry","primitive: plane; width: 0; height: 0");
+            label.setAttribute("material","shader: flat; color: #0b1931; transparent: true; opacity: 0.9");
             label.setAttribute("look-at", "[camera]"); label.setAttribute("scale", `${1 / SITE_SCALE} ${1 / SITE_SCALE} ${1 / SITE_SCALE}`); this.el.appendChild(label);
             const trailGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
             const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xfaf6f0, transparent: true, opacity: 0.5 }));
@@ -396,26 +373,34 @@
             p = { obj, label, trail, pts: [], shown: null };
             this.planes.set(a.id, p);
           }
-          Object.assign(p, { fix: a, fixT: now });
+          Object.assign(p, { fix: a, fixT: now - (a.age || 0) * 1000 - (this.received ? Math.max(0,Date.now()-this.received) : 0) });
           p.label.setAttribute("value", `${a.label}\n${Math.round(a.ft / 100) * 100} ft`);
         });
         for (const [id, p] of this.planes) if (!seen.has(id)) {   // aircraft left the area
+          p.obj.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+          p.trail.geometry.dispose(); p.trail.material.dispose();
           this.el.object3D.remove(p.obj); this.el.object3D.remove(p.trail); p.label.remove(); this.planes.delete(id);
         }
-        hud.dataset.flights = status;
+
       },
       tick(t, dt) {
         const now = performance.now();
         for (const p of this.planes.values()) {
           const a = p.fix, secs = Math.min((now - p.fixT) / 1000, 30);
           // dead-reckon between updates using speed + track
-          const dist = a.kt * 0.5144 * secs, rad = a.trk * Math.PI / 180;
+          const dist = (a.trk==null?0:a.kt) * 0.5144 * secs, rad = a.trk * Math.PI / 180;
           const lat = a.lat + (Math.cos(rad) * dist) / 110540, lon = a.lon + (Math.sin(rad) * dist) / (COS0 * 111320);
           const m = toModel(lat, lon), y = altToY(a.ft);
+          // Compress the wider airspace into the visible rim, keeping bearings.
+          const radius=Math.hypot(m.x,m.z);
+          if(radius>32){
+            const scale=(32+20*(1-Math.exp(-(radius-32)/32)))/radius;
+            m.x*=scale; m.z*=scale;
+          }
           const target = new THREE.Vector3(m.x, y, m.z);
           if (!p.shown) p.shown = target.clone(); else p.shown.lerp(target, Math.min(1, dt / 400));
           p.obj.position.copy(p.shown); p.obj.rotation.y = -rad;
-          p.label.object3D.position.set(p.shown.x, p.shown.y + 4, p.shown.z);
+          p.label.object3D.position.set(p.shown.x, p.shown.y + 6, p.shown.z);
           if (!p.lastPt || p.lastPt.distanceTo(p.shown) > 1.2) {
             p.pts.push(p.shown.clone()); if (p.pts.length > 40) p.pts.shift(); p.lastPt = p.shown.clone();
             const arr = p.trail.geometry.attributes.position.array;
@@ -437,7 +422,12 @@
             this.you.children[2].scale.set(pulse, pulse, 1);
           }
         }
-        if (hud.classList.contains("found")) hud.textContent = (hud.dataset.flights || status);
+        if (this.received && Date.now()-this.received>60000) {
+          this.received = null;
+          this.ingest([]);
+          status = "Flight data expired · retrying";
+        }
+        if (document.getElementById("anchor").object3D.visible && hud.classList.contains("found") && hud.textContent!==status) hud.textContent=status;
       }
     });
     function toLatLonCentre() { return { lat: 51.5430, lon: -0.0160 }; }   // QEOP centre for the search
@@ -497,36 +487,44 @@
   }
 
   /* ---------- aircraft over an arbitrary site (the discs are not QEOP) ---------- */
-  const SkyFeed = (function () {
-    const parse = j => (j.ac || j.aircraft || [])
-      .filter(a => a.lat != null && a.lon != null && a.alt_baro !== "ground")
-      .map(a => ({ id: a.hex, label: (a.flight || a.r || a.hex || "").trim(), lat: a.lat, lon: a.lon,
-                   ft: typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom || 0) }));
-    const urls = (la, lo, r) => [
-      `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
-      `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`,
-      `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`
-    ];
-    const wraps = [];
-    if (typeof FLIGHT_PROXY === "string" && FLIGHT_PROXY) wraps.push(u => FLIGHT_PROXY + encodeURIComponent(u));
-    wraps.push(u => u, u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u));
-    const cache = {};
-    return { async get(key, site) {
-      const c = cache[key];
-      if (c && Date.now() - c.t < FLIGHT_POLL_S * 1000) return c.v;
-      for (const u of urls(site.lat.toFixed(4), site.lon.toFixed(4), FLIGHT_RADIUS_NM)) {
-        for (const w of wraps) {
-          try {
-            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4500);
-            const r = await fetch(w(u), { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
-            if (!r.ok) continue;
-            const v = parse(await r.json());
-            cache[key] = { t: Date.now(), v }; return v;
-          } catch (e) { /* next route */ }
-        }
+  const FlightFeed = (() => {
+    const endpoint = 'https://skydom-east-london-flights.airplane1233.chatgpt.site/flights';
+    let snapshot, pending, retryAt = 0;
+    async function read(url) {
+      const ctl = new AbortController();
+      const timeout = setTimeout(() => ctl.abort(), 16500);
+      try {
+        const r = await fetch(url, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        const j = await r.json();
+        const time = j.now < 1e11 ? j.now * 1000 : j.now;
+        if (!Number.isFinite(time) || Math.abs(Date.now()-time)>60000 || !Array.isArray(j.ac)) throw Error('Invalid or stale data');
+        const list = j.ac.filter(a => a.hex && Number.isFinite(a.lat) && Number.isFinite(a.lon) &&
+          a.alt_baro !== 'ground' && Number.isFinite(a.alt_baro ?? a.alt_geom) && (a.seen_pos || 0)<45)
+          .map(a => ({id:a.hex, label:(a.flight?.trim() || a.hex).toUpperCase().replace(/[^A-Z0-9-]/g,''),
+            lat:a.lat,lon:a.lon,ft:a.alt_baro ?? a.alt_geom,kt:a.gs ?? null,trk:a.track ?? null,age:a.seen_pos || 0}));
+        return {time,list,source:j.source || 'adsb.lol'};
+      } finally {clearTimeout(timeout)}
+    }
+    async function refresh() {
+      const backup = FLIGHT_PROXY + encodeURIComponent('https://api.adsb.lol/v2/lat/51.52/lon/0.016/dist/23');
+      const main = read(endpoint);
+      // Give the primary a head start. Only use the fallback if needed.
+      const early = await Promise.race([main.catch(()=>null), new Promise(resolve=>setTimeout(()=>resolve(null), 1800))]);
+      return early || Promise.any([main,read(backup)]);
+    }
+    return async site => {
+      if (Date.now() >= retryAt && !pending) {
+        retryAt = Date.now()+FLIGHT_POLL_S*1000;
+        pending = refresh().then(v => {snapshot=v}).catch(e => console.warn(e.message)).finally(()=>pending=null);
       }
-      return c ? c.v : null;
-    }};
+      await pending;
+      if (!snapshot || Date.now()-snapshot.time>60000) return null;
+      const list=snapshot.list.map(a=>({...a,km:metresBetween(site,a)/1000}))
+        .filter(a=>a.km<=FLIGHT_RADIUS_NM*1.852 && Date.now()-snapshot.time+a.age*1000<75000)
+        .sort((a,b)=>a.km-b.km);
+      return {...snapshot,list};
+    };
   })();
 
   /* ---------- recent bird records at a site (eBird) ---------- */
@@ -582,7 +580,7 @@
          <a-text id="you-${this.data.site}" value="" color="#e6efe9" width="0.80" position="-0.5 -0.295 0.009"></a-text>`;
 
       el.addEventListener("targetFound", () => {
-        hud.textContent = S.short + " · live"; hud.classList.add("found");
+        hud.textContent = S.short + " · checking flights"; hud.classList.add("found");
         this.refresh(); this.timer = setInterval(() => this.refresh(), FLIGHT_POLL_S * 1000);
       });
       el.addEventListener("targetLost", () => {
@@ -610,15 +608,17 @@
       }
 
       // --- the sky over THIS site ---
-      const planes = await SkyFeed.get(key, S);
+      const planes = (await FlightFeed(S))?.list;
       let clarity = null;
       if (planes) {
         const m = maskingAt(S, planes);
+        if(this.el.object3D.visible) hud.textContent = S.short + ' · ' + (m.nearest ? m.nearest.label+' · '+Math.round(m.nearest.ft)+' ft' : 'No aircraft nearby');
         clarity = m.clarity;
         set("sky-" + key, `${m.count} aircraft overhead · noise floor ${m.masker.toFixed(0)} dB`);
         set("hint-" + key, m.count === 0 ? "clear sky — the birds have it to themselves"
           : `nearest ${prettyDist(m.nearestM)} away · ${Math.round(clarity * 100)}% of the song survives`);
       } else {
+        if (this.el.object3D.visible) hud.textContent = S.short + " · flights offline";
         set("sky-" + key, "sky feed unreachable");
         set("hint-" + key, "showing sighting records only");
       }
