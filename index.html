@@ -1,113 +1,154 @@
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skydom</title>
-    <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            background-color: #f0f0f0;
-            font-family: Arial, sans-serif;
-        }
-        .grid-container {
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-template-rows: auto auto auto;
-            gap: 1px;
-            padding: 1px;
-            background-color: #fff;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-            width: 70vw;
-            margin: 0 auto;
-        }
-        .title, .footer {
-            grid-column: 1 / -1;
-            background-color: #89CFF0; /* Baby Blue */
-            color: #fff;
-          padding-left:10px;
-        }
-        .content {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            background-color: #B2D8D8; /* Light Cyan */
-            color: #000;
-        }
-        .text-description {
-            word-wrap: break-word;
-          padding:10px;
-        }
-        .media {
-            display: grid;
-            grid-template-rows: 1fr 1fr;
-            padding: 4px;
-            gap: 5px;
-          align-items: center;
-        }
-        .footer {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 10px;
-            background-color: #88D8B0; /* Mint Green */
-            color: #000;
-        }
-.footer > div {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        img, video {
-            max-width: 100%;
-            height: auto;
-        }
-        a {
-          weight:bold;
-            color: #ffffff;
-        }
-.title_content {
-    font-size: 1.2em; 
-    font-weight: bold;
-    margin-bottom: 15px; 
-    display: block;
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skydom — Aircraft noise and birdsong in East London</title>
+<meta name="description" content="Explore how aircraft noise masks birdsong at Queen Elizabeth Olympic Park and the Royal Docks with a working record player, AR model and flight dashboard.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#111929;--blue:#203ecd;--orange:#ff7038;--paper:#faf8f1;--line:#c9cad0}
+body{margin:0;background:#10192e;color:var(--ink);font:16px/1.52 Arial,Helvetica,sans-serif}
+article{max-width:1120px;margin:28px auto;background:var(--paper);border-radius:14px;overflow:clip}
+header{isolation:isolate;position:relative;overflow:hidden;background:var(--orange);padding:32px 4% 34px}
+h1,h2,p,figure,ol{margin:0}
+h1{font:900 clamp(74px,10.6vw,128px)/.93 Arial,sans-serif;letter-spacing:-.05em;margin-left:-.045em}
+header p{font-weight:bold;font-size:clamp(17px,1.9vw,23px);line-height:1.25;margin-top:16px;letter-spacing:-.025em;max-width:71%}
+header svg{position:absolute;right:-1%;height:100%;top:0;z-index:-1;color:var(--ink)}
+a{color:var(--blue);text-underline-offset:.2em;font-weight:700}
+nav,footer{background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:32px;padding:0 4%;font-weight:bold}
+nav a,footer a{color:inherit;text-decoration:none;padding:15px 0}
+nav a:first-child{color:#ff976a}
+nav a:last-child,footer a{margin-left:auto}
+nav a:after{content:" ↗";font-size:1.1em}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #08a2e8;outline-offset:3px}
+main{padding:36px 4%;display:grid;grid-template-columns:1.13fr 1fr;gap:4%}
+section+section{margin-top:24px}
+h2{font-size:16px;letter-spacing:.055em;text-transform:uppercase;color:var(--blue);border-bottom:2px solid;padding-bottom:4px;margin-bottom:9px;line-height:1.35}
+h2 span{float:right;font:normal 14px/1.5 monospace}
+ol{list-style:none;counter-reset:step}
+li{position:relative;counter-increment:step;padding-left:32px}
+li+li{margin-top:7px}
+li:before{content:counter(step);position:absolute;left:0;top:1px;width:22px;line-height:22px;background:var(--ink);color:white;text-align:center;border-radius:50%;font:bold 13px/22px Arial}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;align-content:start}
+.device{grid-column:1/-1}
+figure a{display:block;overflow:hidden;border-radius:7px;background:white;position:relative;cursor:zoom-in}
+figure a:after{content:"+";position:absolute;bottom:10px;right:10px;border-radius:50%;background:var(--ink);color:white;width:28px;text-align:center;font:22px/28px Arial}
+img{width:100%;display:block;object-fit:cover;aspect-ratio:1/1}
+.device img{aspect-ratio:1.12;object-position:50% 63%}
+.playing img{object-position:50% 80%}
+.ar img{object-position:50% 55%}
+figure:last-child img{object-fit:contain}
+figcaption{font-size:14px;margin-top:6px;line-height:1.3}
+figcaption b{font: bold 12px monospace;color:var(--blue);margin-right:6px}
+.markers{grid-column:1/-1;border-top:1px solid var(--line);padding-top:15px;font-size:15px}
+.markers div{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:7px}
+footer{font-size:15px;padding-block:6px}
+footer a{color:#ff976a}
+dialog{border:0;padding:0;background:transparent;max-width:94vw;max-height:94dvh;overflow:visible}
+dialog::backdrop{background:#080f21ed}
+dialog img{width:auto;max-width:94vw;height:auto;max-height:90dvh;aspect-ratio:auto;object-fit:contain;background:white}
+button{position:absolute;right:8px;top:8px;background:var(--ink);color:white;border:1px solid white;border-radius:50%;width:44px;height:44px;font-size:28px;cursor:pointer}
+@media(max-width:1150px){article{margin:0 auto;border-radius:0}header svg{right:-4%}}
+@media(max-width:850px){header svg{right:-9%}main{grid-template-columns:1.1fr 1fr;gap:3%}}
+@media screen and (min-width:741px) and (max-width:940px){.gallery{align-self:start;position:sticky;top:12px}}@media screen and (max-width:740px){
+header{padding:26px 5%}header svg{height:23vw;right:-4vw;top:1vw}
+h1{font-size:14vw}header p{max-width:100%;margin-top:25px;text-wrap:balance}
+nav,footer{gap:16px;font-size:14px;padding-inline:5%}
+main{display:flex;flex-direction:column;gap:24px;padding:24px 5%}
+.copy,.gallery{display:contents}
+.device{order:-1}.device img{aspect-ratio:1.4}
+section+section{margin:0}.more{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
+
+footer{flex-wrap:wrap;font-size:13px;gap:10px}figcaption{font-size:13px}
 }
-    @media (max-width:700px){.grid-container{width:100%}.content,.footer{grid-template-columns:1fr}}
-    </style>
+@media(min-width:741px),print{.more{display:contents}}
+@media(max-width:380px){nav{gap:10px;font-size:13px}}
+@page{size:A4;margin:8mm}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{background:white;font-size:9.3pt;line-height:1.36}
+article{margin:0;border-radius:0}
+header{padding:5mm 4%}h1{font-size:60pt}header p{margin-top:2mm;font-size:12pt}header svg{right:-3%}
+nav,footer{font-size:9pt;padding-block:0}nav a,footer a{padding:2mm 0}
+main{display:grid;grid-template-columns:1.13fr 1fr;padding:5mm 3%;gap:4%}
+h2{font-size:10pt;margin-bottom:1mm;padding-bottom:1mm}h2 span{font-size:8pt}
+section+section{margin-top:3mm}
+li{padding-left:5mm}li:before{font: bold 8pt/4mm Arial;width:4mm}li+li{margin-top:1mm}
+.gallery{display:grid;gap:2mm}.more{display:contents}
+figure a:after,dialog{display:none}figcaption,.markers,figcaption b{font-size:8pt}
+.markers{padding-top:2mm}.markers:after{display:block;content:"aubreedaimian-star.github.io/skydom/ar/";margin-top:2mm}
+}
+</style>
 </head>
 <body>
-    <div class="grid-container">
-        <div class="title">
-            <h1>Skydom</h1>
-        </div>
-        <div class="content">
-            <div class="text-description">
-
-    <p><span class="title_content">DATASET <br/></span> Skydom uses live data. It tracks planes flying over East London (adsb.lol and other open ADS-B feeds). The AR and dashboard show weather from the Open-Meteo model. A microphone on the device measures how loud the room is. The bird sounds are real recordings from xeno-canto, and the plane sound is from freesound.</p>
-
-    <p><span class="title_content">DATA DEVICE (Physical)<br/></span> Skydom looks like a record player. A ring of lights works like a compass: a small plane points to the nearest aircraft, and the lights get brighter as it gets closer. Put the arm on the record to start the sound, and move it inwards to turn it up. Flip the switch to compare the Olympic Park with the Royal Docks, which sits under the London City Airport flight path. Put in a bird token to hear a kingfisher, tufted duck or magpie.</p>
-
-    <p><span class="title_content">DATA DEVICE (Digital)<br/></span> The digital twin works on your phone. Scan the Skydom sticker and a 3D model of the Olympic Park appears, with the live planes flying above it. Plane heights are shrunk so they fit on the screen.</p>
-              <p><span class="title_content">HOW TO<br/></span> 1. Pick a place with the switch. 2. Watch the plane and lights to find the nearest aircraft. 3. Put the arm on the record and move it inwards for more volume. 4. Put in a bird token to hear its call, then make some noise and see how easily the bird is drowned out. 5. Scan the sticker with your phone to see the planes in 3D.</p>
-            </div>
-            <div class="media">
-                <img src="docs/skydom-blueprint.png" alt="Skydom device blueprint">
-                <img src="docs/img/07-ar-feature.png" alt="AR twin: Olympic Park model with live aircraft">
-            </div>
-        </div>
-        <div class="footer">
-            <div class="footer-title">
-                <h2>CE 2026 - 2027</h2>
-            </div>
-            <div class="group-name">
-                <p>Group Data Wizards</p>
-            </div>
-            <div class="github-link">
-                <a href="ar/">AR twin</a>&nbsp;·&nbsp;<a href="dashboard.html">Dashboard</a>&nbsp;·&nbsp;<a target=_blank href="https://github.com/aubreedaimian-star/skydom">GitHub</a>
-            </div>
-        </div>
-    </div>
+<article>
+<header>
+<h1>SKYDOM</h1>
+<p>Who shares the park’s sky?<br>Aircraft noise and birdsong in East London.</p>
+<svg viewBox="0 0 340 240" fill="none" stroke="currentColor" aria-hidden="true">
+<g transform="translate(195 120)">
+<circle r="153" stroke-width="1.6"/>
+<circle r="143" stroke-width="1.6"/>
+<circle r="133" stroke-width="1.6"/>
+<circle r="123" stroke-width="1.6"/>
+<circle r="113" stroke-width="1.6"/>
+<circle r="103" stroke-width="1.6"/>
+<circle r="93" stroke-width="1.6"/>
+<circle r="83" stroke-width="1.6"/>
+<circle r="73" stroke-width="1.6"/>
+<circle r="63" stroke-width="1.6"/>
+<circle r="53" stroke-width="1.6"/>
+<circle r="44" fill="currentColor"/><circle r="9" fill="#ff7038"/>
+<path d="M-215 118 Q-122 108 -83 -10" stroke-width="3" stroke-dasharray="5 7"/>
+<g transform="translate(-77 -42) rotate(32)"><path fill="#faf8f1" stroke-width="2" d="M0 -51 Q7 -50 7 -28 L7 -13 46 11 46 19 6 8 4 34 17 44 17 49 0 44 -17 49 -17 44 -4 34 -6 8 -46 19 -46 11 -7 -13 -7 -28 Q-7 -50 0 -51Z"/></g>
+</g></svg>
+</header>
+<nav aria-label="Project links"><a href="https://aubreedaimian-star.github.io/skydom/ar/">Launch AR</a><a href="https://aubreedaimian-star.github.io/skydom/dashboard.html">Dashboard</a><a href="https://github.com/aubreedaimian-star/skydom">GitHub</a></nav>
+<main>
+<div class="copy">
+<section><h2>Dataset <span>01</span></h2>
+<p>Can you still hear a kingfisher when a plane flies overhead? Skydom pairs live aircraft positions from adsb.lol and other ADS-B feeds with bird calls from xeno-canto and aircraft audio from Freesound. A microphone measures room noise. The AR view and dashboard show weather modelled by Open-Meteo.</p></section>
+<section><h2>Data device · Physical <span>02</span></h2>
+<p>Skydom works like a record player. The orange plane points towards the nearest aircraft. As it approaches, the ring of lights gets brighter. Switch between Queen Elizabeth Olympic Park and the Royal Docks, under the London City Airport flight path, to hear how the same bird call competes with different levels of aircraft noise.</p></section>
+<section><h2>Data device · Digital <span>03</span></h2>
+<p>Scan the Skydom sticker to see aircraft above a 3D model of the Olympic Park. Flight heights are compressed to fit the screen. Scan either bird disc to compare how clearly three calls might carry at that site.</p></section>
+<section><h2>How to use it <span>04</span></h2>
+<ol><li>Choose a site with the switch.</li><li>Follow the orange plane and lights to locate the nearest aircraft.</li><li>Lower the arm onto the record. Move it inwards to turn up the volume.</li><li>Insert a kingfisher, magpie or tufted duck token. Make some noise and listen for the call.</li><li>Open <a href="https://aubreedaimian-star.github.io/skydom/ar/">Skydom AR</a> on your phone, allow camera access and point it at a <a href="#markers">marker</a>.</li></ol></section>
+<section><h2>Challenges and limitations <span>05</span></h2>
+<p>Our first prototype muted birdsong whenever an aircraft crossed a distance threshold. Most planes flew too high or too far to one side to trigger it. We now fade the calls gradually. The result estimates how much birdsong gets through. The AR view runs independently of the physical device.</p></section>
+<section><h2>Future work <span>06</span></h2>
+<p>Use MQTT to synchronise the AR view with the player, then compare the model with sound recordings from both sites.</p></section>
+</div>
+<div class="gallery">
+<figure class="device"><a href="images/leaflet/device.webp"><img src="images/leaflet/device.webp" alt="Skydom record player with an orange aircraft and three bird tokens"></a><figcaption><b>FIG. 01</b>The Skydom player</figcaption></figure>
+<div class="more"><figure class="playing"><a href="images/leaflet/playing.webp"><img src="images/leaflet/playing.webp" alt="A hand moving the arm beside a turquoise ring of lights"></a><figcaption><b>FIG. 02</b>Tonearm and light ring</figcaption></figure>
+<figure class="top"><a href="images/leaflet/top.webp"><img src="images/leaflet/top.webp" alt="The aircraft pointer, record and bird tokens seen from above"></a><figcaption><b>FIG. 03</b>Aircraft pointer and tokens</figcaption></figure>
+<figure class="ar"><a href="images/leaflet/ar.webp"><img src="images/leaflet/ar.webp" alt="Phone view of the Olympic Park model over a marker"></a><figcaption><b>FIG. 04</b>Olympic Park in AR</figcaption></figure>
+<figure class="plan"><a href="images/leaflet/plan.webp"><img src="images/leaflet/plan.webp" alt="Technical drawing of the record player and its parts"></a><figcaption><b>FIG. 05</b>Device blueprint</figcaption></figure>
+</div>
+<div class="markers" id="markers"><strong>AR markers</strong><p>Print one or open it on another screen to scan.</p><div><a href="https://aubreedaimian-star.github.io/skydom/ar/skydom-sticker-print-90mm.png">Skydom</a><a href="https://aubreedaimian-star.github.io/skydom/ar/qeop-disc-print-120mm.png">Olympic Park</a><a href="https://aubreedaimian-star.github.io/skydom/ar/docks-disc-print-120mm.png">Royal Docks</a></div></div>
+</div>
+</main>
+<footer><span>CE 2026 – 2027</span><span>Data Wizards</span><a href="https://github.com/aubreedaimian-star/skydom">GitHub ↗</a></footer>
+</article>
+<dialog aria-label="Enlarged photograph"><button aria-label="Close image">×</button><img alt=""></dialog>
+<script>
+const viewer = document.querySelector('dialog');
+if (viewer.showModal) {
+  document.querySelectorAll('figure a').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const photo = viewer.querySelector('img');
+      photo.src = link.href;
+      photo.alt = link.querySelector('img').alt;
+      viewer.showModal();
+    });
+  });
+  viewer.addEventListener('click', () => viewer.close());
+}
+</script>
 </body>
 </html>
