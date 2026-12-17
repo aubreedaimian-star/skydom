@@ -19,19 +19,27 @@ body{line-height:1.45}.big{line-height:1.2;margin-top:6px}
 details{font-size:14px;margin-top:12px}summary{cursor:pointer;color:#95e9d3}
 #status{color:#c5d3fc}#feed{margin-top:10px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:14px}}
+#sample{background:#ffcf67;color:#151d35;padding:5px 9px;border-radius:5px;font-weight:750;font-size:13px;margin:7px 0}
+#switch{background:none;border:1px solid #8296bc;color:white;border-radius:6px;padding:7px 12px;margin-top:10px;cursor:pointer}
+.card[data-tone] .level{font-size:16px}
+.card.masked .big{font-size:23px;color:#ffb7a3}
+.card.masked .level{font-size:19px}
+.card.masked .bar{background:repeating-linear-gradient(120deg,#384665 0 5px,#273453 5px 10px)}
+.reason{color:#ccd5eb;font-size:13px;margin-bottom:6px}
+.reason:empty{display:none}
 </style></head><body>
 <h1>Skydom: who shares the Park's sky?</h1>
 <p class="dim"><a href="./">Leaflet</a> · <a href="ar/">AR twin</a></p>
 <div class="grid">
  <div class="card"><h2>ESP32 DEVICE · MQTT</h2><div id="status" class="dim">connecting…</div>
-  <div class="big" id="clar">–</div><div class="dim">device birdsong clarity</div><div class="bar"><i id="clarbar"></i></div><div id="dev"></div><details id="help"><summary>ESP32 connection guide</summary>
+  <div id="sample" role="status" hidden>DEMO · Simulated ESP32 readings</div><div class="big" id="clar">–</div><div class="dim">device birdsong clarity</div><div class="bar"><i id="clarbar"></i></div><div id="dev"></div><button type="button" id="switch">Turn off demo</button><details id="help"><summary>ESP32 connection guide</summary>
 Power on the ESP32 and check Wi-Fi. The Skydom firmware should publish every 5 seconds to <code>student/CASA0019/skydom/state</code> on <code>mqtt.cetools.org:1883</code>. Check the serial monitor for “MQTT connected”. This dashboard subscribes automatically.</details></div>
  <div class="card"><h2>QUEEN ELIZABETH OLYMPIC PARK</h2><div class="big" id="qeop-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="qeop-b"></i></div><div id="qeop-t">loading…</div></div>
  <div class="card"><h2>ROYAL DOCKS</h2><div class="big" id="docks-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="docks-b"></i></div><div id="docks-t">loading…</div></div>
  <div class="card"><h2>WEATHER AT THE PARK</h2><div id="wx">loading…</div><div class="dim">Open-Meteo model, CC BY 4.0</div></div>
 </div>
 <p class="dim">Skydom noise scale · Low ≤ 56 dB · Moderate &gt; 56 and &lt; 68 dB · High ≥ 68 dB. The two sites use estimated aircraft noise. The ESP32 reports room sound and uses both room and aircraft noise for clarity. A dash means no data.</p>
-<div class="card" style="margin-top:10px"><h2>MQTT FEED</h2><div class="dim">student/CASA0019/skydom/state on mqtt.cetools.org</div><pre id="feed">waiting for messages…</pre></div>
+<div class="card" style="margin-top:10px"><h2>MQTT FEED</h2><div class="dim">student/CASA0019/skydom/state on mqtt.cetools.org</div><pre id="feed">Waiting for real ESP32 messages. Demo readings stay in this browser.</pre></div>
 <p class="dim">Flight sources: adsb.lol (ODbL), adsb.fi and OpenSky via Skydom. Site estimates refresh every 45 seconds.</p>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -40,13 +48,17 @@ const PROXY="https://skydom-flights.namitas-ed.workers.dev/?url=";
 const SITES={qeop:[51.5385,-0.0165],docks:[51.5048,0.0495]};
 for(const id of ['clar','qeop-c','docks-c']){
  const card=$(id).closest('.card');
- card.querySelector('.bar').insertAdjacentHTML('afterend','<span class="mask"></span><span class="level"></span>');
+ card.querySelector('.bar').insertAdjacentHTML('afterend','<span class="mask"></span><span class="level"></span><div class="reason"></div>');
 }
 function reading(id,v,db,kind){
  const card=$(id).closest('.card'),valid=Number.isFinite(v),pct=Math.max(0,Math.min(100,v*100));
  $(id).textContent=!valid?'–':pct>0&&pct<0.5?'<1%':Math.round(pct)+'%';
  card.querySelector('.bar i').style.width=(valid?pct:0)+'%';
  card.querySelector('.mask').textContent=valid&&pct===0?'Birdsong fully masked':'';
+ card.classList.toggle('masked',valid&&pct===0);
+ const diff=db-68;
+ card.querySelector('.reason').textContent=valid&&pct===0&&kind==='Aircraft'?
+ (diff>=0.05?diff.toFixed(1)+' dB above the 68 dB masking threshold.':'At the 68 dB masking threshold.'):'';
  const level=db>=68?'High':db<=56?'Low':'Moderate';
  card.dataset.tone=Number.isFinite(db)?level.toLowerCase():'';
  card.querySelector('.level').textContent=Number.isFinite(db)?kind+' noise · '+level+' · '+(Math.round(db*10)/10).toFixed(1)+' dB':'';
@@ -95,12 +107,37 @@ function onMessage(topic,msg,packet){
  let d;try{d=JSON.parse(raw)}catch{return}
  if(!d||!Number.isFinite(d.clarity)||d.clarity<0||d.clarity>1)return;
  last=saved?0:Date.now();retained=!!saved;demo=!!d.demo;
+ $('sample').hidden=true;
+ $('switch').hidden=true;
  reading('clar',d.clarity,d.db,'Room');
  $('dev').textContent='Site: '+(d.site??'–')+' · Bird: '+(d.bird??'–')+' · Planes: '+(d.planes??'–')+(d.nearest_flight?' · '+d.nearest_flight:'');
  deviceStatus();
 }
 const topicName='student/CASA0019/skydom/state';
 let last=0,retained=false,demo=false,connected=false;
+let allowDemo=true, step=0;
+const samples=[
+ [59,62,'Olympic Park','Kingfisher',3],
+ [63,65,'Olympic Park','Kingfisher',4],
+ [69,66,'Olympic Park','Kingfisher',4],
+ [61,60,'Olympic Park','Kingfisher',2],
+ [54,55,'Olympic Park','Kingfisher',1]
+];
+function showSample(){
+ if(last||retained||!allowDemo)return;
+ const [room,air,site,bird,count]=samples[step++%samples.length];
+ $('sample').hidden=false;
+ reading('clar',Math.max(0,Math.min(1,(68-Math.max(room,air))/12)),room,'Room');
+ $('dev').textContent=site+' · '+bird+' · '+count+' simulated planes';
+}
+$('switch').onclick=()=>{
+ allowDemo=!allowDemo;
+ $('switch').textContent=allowDemo?'Turn off demo':'Show demo';
+ if(allowDemo)showSample();
+ else{$('sample').hidden=true;reading('clar',null,null);$('dev').textContent=''}
+};
+showSample();
+setInterval(showSample,5000);
 function deviceStatus(){
  const old=last&&Date.now()-last>16000;
  if(!connected)return;
