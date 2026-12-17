@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skydom dashboard</title>
+<style>
+body{margin:0;background:#0e1630;color:#fff;font:15px system-ui,sans-serif;padding:14px;max-width:900px;margin:auto}
+h1{font-size:22px;margin:4px 0}h2{font-size:14px;color:#ffc43d;margin:0 0 8px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:#1a2547;border-radius:10px;padding:12px}
+.big{font-size:34px;font-weight:700}.dim{color:#aab4d4;font-size:13px}
+.bar{height:8px;background:#33406b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#6fc2a3}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:220px;overflow:auto;margin:0}
+a{color:#6fc2a3}
+</style></head><body>
+<h1>Skydom: who shares the Park's sky?</h1>
+<p class="dim"><a href="./">Leaflet</a> · <a href="ar/">AR twin</a></p>
+<div class="grid">
+ <div class="card"><h2>DEVICE (MQTT)</h2><div id="status" class="dim">connecting…</div>
+  <div class="big" id="clar">–</div><div class="dim">birdsong getting through</div><div class="bar"><i id="clarbar"></i></div><div id="dev"></div></div>
+ <div class="card"><h2>QUEEN ELIZABETH OLYMPIC PARK</h2><div class="big" id="qeop-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="qeop-b"></i></div><div id="qeop-t">loading…</div></div>
+ <div class="card"><h2>ROYAL DOCKS</h2><div class="big" id="docks-c">–</div><div class="dim">modelled birdsong clarity</div><div class="bar"><i id="docks-b"></i></div><div id="docks-t">loading…</div></div>
+ <div class="card"><h2>WEATHER AT THE PARK</h2><div id="wx">loading…</div><div class="dim">Open-Meteo model, CC BY 4.0</div></div>
+</div>
+<div class="card" style="margin-top:10px"><h2>MQTT FEED</h2><div class="dim">student/CASA0019/skydom/# on mqtt.cetools.org</div><pre id="feed">waiting for messages…</pre></div>
+<p class="dim">Flights: adsb.lol (ODbL), via our relay.</p>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const PROXY="https://skydom-flights.namitas-ed.workers.dev/?url=";
+const SITES={qeop:[51.5385,-0.0165],docks:[51.5048,0.0495]};
+function bar(c,v){$(c[0]).textContent=Math.round(v*100)+"%";$(c[1]).style.width=v*100+"%";}
+/* same acoustic model as the firmware */
+function mask(site,list){let e=0,near=Infinity;for(const a of list){
+ const g=Math.hypot((a.lat-site[0])*110540,(a.lon-site[1])*111320*Math.cos(site[0]*Math.PI/180));
+ const s=Math.hypot(g,(typeof a.alt_baro==="number"?a.alt_baro:a.alt_geom||0)*0.3048);
+ e+=10**((88-20*Math.log10(Math.max(s,1)/300))/10);near=Math.min(near,s);}
+ const m=e?10*Math.log10(e):0;return{m,near,n:list.length,c:Math.max(0,Math.min(1,(62-m+6)/12))};}
+async function flights(){for(const k in SITES){try{
+ const r=await fetch(PROXY+encodeURIComponent(`https://api.adsb.lol/v2/lat/${SITES[k][0]}/lon/${SITES[k][1]}/dist/20`),{cache:"no-store"});
+ if(!r.ok)throw 0;const j=await r.json();
+ const x=mask(SITES[k],(j.ac||j.aircraft||[]).filter(a=>a.lat!=null&&a.alt_baro!=="ground"));
+ bar([k+"-c",k+"-b"],x.c);
+ $(k+"-t").textContent=`${x.n} aircraft within 20 nm · noise ${x.m.toFixed(0)} dB`+(x.n?` · nearest ${(x.near/1000).toFixed(1)} km`:"");
+}catch(e){$(k+"-c").textContent="–";$(k+"-b").style.width=0;$(k+"-t").textContent="flight feed unreachable";}
+ await new Promise(r=>setTimeout(r,1500));}
+ setTimeout(flights,8000);}
+async function weather(){try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.5385&longitude=-0.0165&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover");
+ if(!r.ok)throw 0;const c=(await r.json()).current;
+ $("wx").textContent=`${c.temperature_2m} °C · humidity ${c.relative_humidity_2m}% · wind ${c.wind_speed_10m} km/h · cloud ${c.cloud_cover}%`;
+}catch(e){$("wx").textContent="weather unavailable";}}
+/* MQTT: the broker is public, so messages are only ever written as text */
+const lines=[];
+function onMessage(topic,msg,packet){
+ const raw=msg.toString().slice(0,600),saved=packet&&packet.retain;
+ lines.unshift(`${new Date().toLocaleTimeString()}${saved?" (saved)":""}  ${topic}\n${raw}`);lines.length=Math.min(lines.length,15);
+ $("feed").textContent=lines.join("\n\n");
+ if(!topic.endsWith("/state"))return;let d;try{d=JSON.parse(raw)}catch(e){return}if(!d)return;
+ $("status").textContent=saved?"last saved message, device may be off":(d.demo?"live, DEMO mode (simulated plane)":"live");
+ if(typeof d.clarity==="number")bar(["clar","clarbar"],Math.max(0,Math.min(1,d.clarity)));
+ $("dev").textContent=`record: ${d.site} · bird: ${d.bird} · room ${d.db} dB · planes ${d.planes}`+(d.nearest_km!=null?` · nearest ${d.nearest_flight||"?"} ${d.nearest_km} km`:"");
+}
+if(window.mqtt){const c=mqtt.connect("wss://mqtt.cetools.org:8081");
+ c.on("connect",()=>{$("status").textContent="connected, waiting for the device";c.subscribe("student/CASA0019/skydom/#")});
+ c.on("message",onMessage);c.on("offline",()=>$("status").textContent="broker offline");
+}else $("status").textContent="MQTT library did not load";
+flights();weather();setInterval(weather,600000);
+</script></body></html>
