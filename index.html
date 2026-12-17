@@ -74,6 +74,7 @@
     margin-bottom: 15px; 
     display: block;
 }
+    @media (max-width:700px){.grid-container{width:100%}.content,.footer{grid-template-columns:1fr}}
     </style>
 </head>
 <body>
@@ -84,16 +85,16 @@
         <div class="content">
             <div class="text-description">
 
-    <p><span class="title_content">DATASET <br/></span> Skydom uses live data. It tracks planes flying over East London (airplanes.live) and reads the weather from a UCL weather station inside the Olympic Park. A microphone on the device measures how loud the room is. The bird sounds are real recordings from xeno-canto, and the plane sound is from freesound.</p>
+    <p><span class="title_content">DATASET <br/></span> Skydom uses live data. It tracks planes flying over East London (adsb.lol and other open ADS-B feeds). The AR and dashboard show weather from the Open-Meteo model. A microphone on the device measures how loud the room is. The bird sounds are real recordings from xeno-canto, and the plane sound is from freesound.</p>
 
-    <p><span class="title_content">DATA DEVICE (Physical)<br/></span> Skydom looks like a record player. A ring of lights works like a compass: a small plane points to the nearest aircraft, and the lights get brighter as it gets closer. Move the arm to see different times of day. Flip the switch to compare the Olympic Park with the Royal Docks, which sits under the London City Airport flight path. Put in a bird token to hear a kingfisher, tufted duck or magpie.</p>
+    <p><span class="title_content">DATA DEVICE (Physical)<br/></span> Skydom looks like a record player. A ring of lights works like a compass: a small plane points to the nearest aircraft, and the lights get brighter as it gets closer. Put the arm on the record to start the sound, and move it inwards to turn it up. Flip the switch to compare the Olympic Park with the Royal Docks, which sits under the London City Airport flight path. Put in a bird token to hear a kingfisher, tufted duck or magpie.</p>
 
     <p><span class="title_content">DATA DEVICE (Digital)<br/></span> The digital twin works on your phone. Scan the Skydom sticker and a 3D model of the Olympic Park appears, with the live planes flying above it. Plane heights are shrunk so they fit on the screen.</p>
-              <p><span class="title_content">HOW TO<br/></span> 1. Pick a place with the switch. 2. Watch the plane and lights to find the nearest aircraft. 3. Move the arm to change the time of day. 4. Put in a bird token to hear its call, then make some noise and see how easily the bird is drowned out. 5. Scan the sticker with your phone to see the planes in 3D.</p>
+              <p><span class="title_content">HOW TO<br/></span> 1. Pick a place with the switch. 2. Watch the plane and lights to find the nearest aircraft. 3. Put the arm on the record and move it inwards for more volume. 4. Put in a bird token to hear its call, then make some noise and see how easily the bird is drowned out. 5. Scan the sticker with your phone to see the planes in 3D.</p>
             </div>
             <div class="media">
-                <img src="img/skydom.jpg" alt="Skydom data device">
-                <video src="img/skydom-twin.mp4" controls></video>
+                <img src="docs/skydom-blueprint.png" alt="Skydom device blueprint">
+                <img src="docs/img/07-ar-feature.png" alt="AR twin: Olympic Park model with live aircraft">
             </div>
         </div>
         <div class="footer">
@@ -104,7 +105,7 @@
                 <p>Group Data Wizards</p>
             </div>
             <div class="github-link">
-                <a target=_blank href="https://github.com/aubreedaimian-star/skydom">GitHub Link</a>
+                <a href="ar/">AR twin</a>&nbsp;·&nbsp;<a href="dashboard.html">Dashboard</a>&nbsp;·&nbsp;<a target=_blank href="https://github.com/aubreedaimian-star/skydom">GitHub</a>
             </div>
         </div>
     </div>
