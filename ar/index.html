@@ -363,7 +363,7 @@
           if (!p) {
             const obj = makePlane(); this.el.object3D.add(obj);
             const label = document.createElement("a-text");
-            label.setAttribute("align", "center"); label.setAttribute("color", "#ffffff"); label.setAttribute("width", 70);
+            label.setAttribute("align", "center"); label.setAttribute("color", "#ffffff"); label.setAttribute("width", 20); label.setAttribute("wrap-count", 11);
             label.setAttribute("geometry","primitive: plane; width: 0; height: 0");
             label.setAttribute("material","shader: flat; color: #0b1931; transparent: true; opacity: 0.9");
             label.setAttribute("look-at", "[camera]"); label.setAttribute("scale", `${1 / SITE_SCALE} ${1 / SITE_SCALE} ${1 / SITE_SCALE}`); this.el.appendChild(label);
@@ -374,7 +374,7 @@
             this.planes.set(a.id, p);
           }
           Object.assign(p, { fix: a, fixT: now - (a.age || 0) * 1000 - (this.received ? Math.max(0,Date.now()-this.received) : 0) });
-          p.label.setAttribute("value", `${a.label}\n${Math.round(a.ft / 100) * 100} ft`);
+          p.label.setAttribute("value", `${a.label}\n${Math.round(a.ft)} ft`);
         });
         for (const [id, p] of this.planes) if (!seen.has(id)) {   // aircraft left the area
           p.obj.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
