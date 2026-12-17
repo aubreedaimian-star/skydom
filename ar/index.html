@@ -51,7 +51,7 @@
     // Best: your own free Cloudflare Worker (see README) - paste its URL here, e.g. "https://skydom-flights.yourname.workers.dev/?url="
     const FLIGHT_PROXY = "https://skydom-flights.namitas-ed.workers.dev/?url=";
     const FLIGHT_RADIUS_NM = 20;        // search radius around QEOP
-    const FLIGHT_POLL_S    = 5;         // seconds between updates (APIs allow 1 request/second)
+    const FLIGHT_POLL_S    = 15;        // seconds between updates (APIs allow 1 request/second)
 
     /* ---------- SITES, BIRDS, GPS ----------
        Target 0 = the SKYDOM sleeve. Target 1 = the WHITE disc (Olympic Park).
@@ -349,7 +349,7 @@
         for (const route of routes) {
           const src = route.src;
           try {
-            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+            const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
             const r = await fetch(route.url, { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
             if (!r.ok) throw new Error("HTTP " + r.status);
             const list = src.parse(await r.json());
@@ -576,10 +576,10 @@
          ${t(S.short, -0.5, 0.255, 1.25, A)}
          ${t("SKYDOM · LIVE", 0.5, 0.255, 0.9, "#8fa09a", "right")}
          <a-text id="sky-${this.data.site}" value="reading the sky…" color="#F7F5EF" width="0.92" position="-0.5 0.175 0.009"></a-text>
-         <a-text id="hint-${this.data.site}" value="" color="#8fa09a" width="0.80" position="-0.5 0.115 0.009"></a-text>
+         <a-text id="hint-${this.data.site}" value="" color="#e6efe9" width="0.80" position="-0.5 0.115 0.009"></a-text>
          ${rows}
          <a-plane width="1.04" height="0.006" color="#2a3a34" position="0 -0.255 0.009"></a-plane>
-         <a-text id="you-${this.data.site}" value="" color="#8fa09a" width="0.80" position="-0.5 -0.295 0.009"></a-text>`;
+         <a-text id="you-${this.data.site}" value="" color="#e6efe9" width="0.80" position="-0.5 -0.295 0.009"></a-text>`;
 
       el.addEventListener("targetFound", () => {
         hud.textContent = S.short + " · live"; hud.classList.add("found");

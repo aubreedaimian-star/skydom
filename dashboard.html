@@ -41,7 +41,7 @@ async function flights(){for(const k in SITES){try{
  $(k+"-t").textContent=`${x.n} aircraft within 20 nm · noise ${x.m.toFixed(0)} dB`+(x.n?` · nearest ${(x.near/1000).toFixed(1)} km`:"");
 }catch(e){$(k+"-c").textContent="–";$(k+"-b").style.width=0;$(k+"-t").textContent="flight feed unreachable";}
  await new Promise(r=>setTimeout(r,1500));}
- setTimeout(flights,8000);}
+ setTimeout(flights,45000);}
 async function weather(){try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=51.5385&longitude=-0.0165&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover");
  if(!r.ok)throw 0;const c=(await r.json()).current;
  $("wx").textContent=`${c.temperature_2m} °C · humidity ${c.relative_humidity_2m}% · wind ${c.wind_speed_10m} km/h · cloud ${c.cloud_cover}%`;
