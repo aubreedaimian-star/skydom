@@ -17,6 +17,29 @@
 
 Skydom is a desk instrument shaped like a vinyl turntable. It listens to the sky over Queen Elizabeth Olympic Park and converts it into one number a person can picture without being told how:
 
+![Skydom, built and lit](images/cover1.png)
+
+
+## The device
+
+<table>
+<tr>
+<td width="50%"><img src="images/bird1.png" alt="A bird token in its seat and the inner ring lit"></td>
+<td width="50%"><img src="images/top1.png" alt="Both rings seen from directly above"></td>
+</tr>
+<tr>
+<td><b>A bird in its seat.</b> The inner ring takes that bird's colour and breathes with it — steady when the song is getting through, gasping when a plane is on top of it.</td>
+<td><b>At rest.</b> No bird seated and no aircraft in range.</td>
+</tr>
+</table>
+
+![Plan view of the top plate: compass rose, both rings, the three bird seats and the tonearm](images/skydomtopview1.png)
+
+North is printed on the plate. The outer ring puts each aircraft at its true
+compass bearing against it, so a dot on the table points at a real aeroplane in
+the sky above you.
+
+![All three bird tokens and the model aircraft on the plate](images/perspective1.png)
 
 ![Hand-drawn final concept: turntable with plane compass band, light-intensity ring, grooves and tonearm, QEOP / Royal Docks switch](docs/img/02-concept-final.png)
 *Figure 2 — Final concept, drawn by Namita, 3 Dec. The switch picks the site, the ring is an aircraft compass (N, S, E, W), the frosted ring glows with closeness, the grooves are the turntable.*
